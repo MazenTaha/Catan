@@ -1,0 +1,437 @@
+{
+  "stage": "scale/composition blockout; not finished art or a playable integrated scene",
+  "units": "metres",
+  "routeLengthM": 173.82430835917404,
+  "main": [
+    [-20, -7, 0],
+    [-6, 4, 0],
+    [10, 10, 0],
+    [25, 20, 0],
+    [35, 25, 0],
+    [55, 25, 4],
+    [55, 40, 4],
+    [37, 40, 8]
+  ],
+  "shore": [
+    [-6, 4, 0],
+    [-6, -19, 0],
+    [-22, -27, 0],
+    [-22, -42, 0]
+  ],
+  "mainWidthM": 3,
+  "climbWidthM": 2.5,
+  "doorWidthM": 1.4,
+  "doorHeightM": 2.5,
+  "highestRiseM": 8,
+  "steepestRampDegrees": 12.528807709151511,
+  "parts": [
+    {
+      "name": "Land_mass",
+      "shape": "Cube",
+      "p": [15, 10, -0.5],
+      "size": [110, 80, 1],
+      "material": "land",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Water_placeholder",
+      "shape": "Cube",
+      "p": [10, -55, -0.7],
+      "size": [130, 50, 0.2],
+      "material": "water",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Cottage_floor",
+      "shape": "Cube",
+      "p": [-20, -12, 0.1],
+      "size": [8, 10, 0.2],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Cottage_side_-24",
+      "shape": "Cube",
+      "p": [-24, -12, 1.8],
+      "size": [0.25, 10, 3.6],
+      "material": "plaster",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Cottage_side_-16",
+      "shape": "Cube",
+      "p": [-16, -12, 1.8],
+      "size": [0.25, 10, 3.6],
+      "material": "plaster",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Cottage_back",
+      "shape": "Cube",
+      "p": [-20, -17, 1.8],
+      "size": [8, 0.25, 3.6],
+      "material": "plaster",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Door_side_-22.35",
+      "shape": "Cube",
+      "p": [-22.35, -7, 1.8],
+      "size": [3.3, 0.25, 3.6],
+      "material": "plaster",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Door_side_-17.65",
+      "shape": "Cube",
+      "p": [-17.65, -7, 1.8],
+      "size": [3.3, 0.25, 3.6],
+      "material": "plaster",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Door_lintel",
+      "shape": "Cube",
+      "p": [-20, -7, 3.05],
+      "size": [1.4, 0.25, 1.1],
+      "material": "plaster",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Roof_-22",
+      "shape": "Cube",
+      "p": [-22, -12, 4.9],
+      "size": [4.9, 10.6, 0.25],
+      "material": "roof",
+      "pitch": 35,
+      "yaw": 0
+    },
+    {
+      "name": "Roof_-18",
+      "shape": "Cube",
+      "p": [-18, -12, 4.9],
+      "size": [4.9, 10.6, 0.25],
+      "material": "roof",
+      "pitch": -35,
+      "yaw": 0
+    },
+    {
+      "name": "Porch",
+      "shape": "Cube",
+      "p": [-20, -5.7, 0.05],
+      "size": [3, 2.6, 0.1],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Landing_deck",
+      "shape": "Cube",
+      "p": [-22, -34.5, -0.05],
+      "size": [3, 16.2, 0.3],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Landing_support_(-23.1, -28)",
+      "shape": "Cylinder",
+      "p": [-23.1, -28, -1.2],
+      "size": [0.35, 0.35, 2.6],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Landing_support_(-20.9, -28)",
+      "shape": "Cylinder",
+      "p": [-20.9, -28, -1.2],
+      "size": [0.35, 0.35, 2.6],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Landing_support_(-23.1, -34)",
+      "shape": "Cylinder",
+      "p": [-23.1, -34, -1.2],
+      "size": [0.35, 0.35, 2.6],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Landing_support_(-20.9, -34)",
+      "shape": "Cylinder",
+      "p": [-20.9, -34, -1.2],
+      "size": [0.35, 0.35, 2.6],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Landing_support_(-23.1, -40)",
+      "shape": "Cylinder",
+      "p": [-23.1, -40, -1.2],
+      "size": [0.35, 0.35, 2.6],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Landing_support_(-20.9, -40)",
+      "shape": "Cylinder",
+      "p": [-20.9, -40, -1.2],
+      "size": [0.35, 0.35, 2.6],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Main_path_0",
+      "shape": "Cube",
+      "p": [-13.0, -1.5, 0.0],
+      "size": [17.954493814764856, 3, 0.16],
+      "material": "path",
+      "pitch": 0.0,
+      "yaw": 38.15722658736906
+    },
+    {
+      "name": "Main_path_1",
+      "shape": "Cube",
+      "p": [2.0, 7.0, 0.0],
+      "size": [17.23800749063506, 3, 0.16],
+      "material": "path",
+      "pitch": 0.0,
+      "yaw": 20.556045219583467
+    },
+    {
+      "name": "Main_path_2",
+      "shape": "Cube",
+      "p": [17.5, 15.0, 0.0],
+      "size": [18.177756377319945, 3, 0.16],
+      "material": "path",
+      "pitch": 0.0,
+      "yaw": 33.690067525979785
+    },
+    {
+      "name": "Main_path_3",
+      "shape": "Cube",
+      "p": [30.0, 22.5, 0.0],
+      "size": [11.33033988749895, 3, 0.16],
+      "material": "path",
+      "pitch": 0.0,
+      "yaw": 26.56505117707799
+    },
+    {
+      "name": "Main_path_4",
+      "shape": "Cube",
+      "p": [45.0, 25.0, 2.0],
+      "size": [20.546078054371137, 2.5, 0.16],
+      "material": "path",
+      "pitch": 11.309932474020213,
+      "yaw": 0.0
+    },
+    {
+      "name": "Main_path_5",
+      "shape": "Cube",
+      "p": [55.0, 32.5, 4.0],
+      "size": [15.15, 3, 0.16],
+      "material": "path",
+      "pitch": 0.0,
+      "yaw": 90.0
+    },
+    {
+      "name": "Main_path_6",
+      "shape": "Cube",
+      "p": [46.0, 40.0, 6.0],
+      "size": [18.589088914585773, 2.5, 0.16],
+      "material": "path",
+      "pitch": 12.528807709151511,
+      "yaw": 180.0
+    },
+    {
+      "name": "Shore_path_0",
+      "shape": "Cube",
+      "p": [-6.0, -7.5, 0.0],
+      "size": [23.15, 3, 0.16],
+      "material": "path",
+      "pitch": 0.0,
+      "yaw": -90.0
+    },
+    {
+      "name": "Shore_path_1",
+      "shape": "Cube",
+      "p": [-14.0, -23.0, 0.0],
+      "size": [18.038543819998317, 3, 0.16],
+      "material": "path",
+      "pitch": 0.0,
+      "yaw": -153.434948822922
+    },
+    {
+      "name": "Upper_turn",
+      "shape": "Cube",
+      "p": [58.5, 32.5, 1.9],
+      "size": [7, 19, 3.8],
+      "material": "rock",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Lookout_mass",
+      "shape": "Cube",
+      "p": [33, 40, 3.8],
+      "size": [8, 9, 7.6],
+      "material": "rock",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Lookout_platform",
+      "shape": "Cube",
+      "p": [33, 40, 8],
+      "size": [8, 6, 0.2],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_trunk_0",
+      "shape": "Cylinder",
+      "p": [-8, 11, 2.6999999999999997],
+      "size": [0.7, 0.7, 5.3999999999999995],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_canopy_0",
+      "shape": "Sphere",
+      "p": [-8, 11, 6.75],
+      "size": [9.0, 8.1, 5.8500000000000005],
+      "material": "leaf",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_trunk_1",
+      "shape": "Cylinder",
+      "p": [7, 18, 2.4],
+      "size": [0.7, 0.7, 4.8],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_canopy_1",
+      "shape": "Sphere",
+      "p": [7, 18, 6.0],
+      "size": [7.0, 6.3, 5.2],
+      "material": "leaf",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_trunk_2",
+      "shape": "Cylinder",
+      "p": [18, 7, 2.1],
+      "size": [0.7, 0.7, 4.2],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_canopy_2",
+      "shape": "Sphere",
+      "p": [18, 7, 5.25],
+      "size": [6, 5.4, 4.55],
+      "material": "leaf",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_trunk_3",
+      "shape": "Cylinder",
+      "p": [21, 29, 2.6999999999999997],
+      "size": [0.7, 0.7, 5.3999999999999995],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_canopy_3",
+      "shape": "Sphere",
+      "p": [21, 29, 6.75],
+      "size": [8, 7.2, 5.8500000000000005],
+      "material": "leaf",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_trunk_4",
+      "shape": "Cylinder",
+      "p": [30, 13, 2.1],
+      "size": [0.7, 0.7, 4.2],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_canopy_4",
+      "shape": "Sphere",
+      "p": [30, 13, 5.25],
+      "size": [6, 5.4, 4.55],
+      "material": "leaf",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_trunk_5",
+      "shape": "Cylinder",
+      "p": [32, 34, 2.4],
+      "size": [0.7, 0.7, 4.8],
+      "material": "timber",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Tree_canopy_5",
+      "shape": "Sphere",
+      "p": [32, 34, 6.0],
+      "size": [7.0, 6.3, 5.2],
+      "material": "leaf",
+      "pitch": 0,
+      "yaw": 0
+    },
+    {
+      "name": "Human_180cm",
+      "shape": "Cylinder",
+      "p": [-18, -4, 0.9],
+      "size": [0.55, 0.55, 1.8],
+      "material": "hero",
+      "pitch": 0,
+      "yaw": 0
+    }
+  ],
+  "unrealLevel": "/Game/Generated/Island/Review/QualitySliceV1",
+  "persistedActors": 47,
+  "saveVerificationPending": false,
+  "supportSamples": 93,
+  "supportFailures": [],
+  "maxSurfaceDeltaM": 0.2,
+  "scope": "Saved/reloaded editor map and vertical support only. No capsule, camera, locomotion, human comfort or final art acceptance.",
+  "playableIntegratedScene": false,
+  "blendSha256": "4cc30b0765b141512b8dc85610dbd4dfa69363c59a9ecc7a0c0b51b1e2ea99c9",
+  "unrealMapSha256": "35c045c7658d6d9a3cd33e99625dcc9610dc4c56ebad6700701f30f0463f1750",
+  "source": "assets/blender/quality_slice.py; quality_slice_seed.py; quality_slice_unreal.py; quality_slice_verify.py",
+  "correction": "Extended the deck 0.6 m at each end after the final route endpoint initially traced onto the water placeholder."
+}

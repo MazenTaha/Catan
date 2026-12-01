@@ -1,0 +1,295 @@
+{
+  "buildId": "20261129-113903-297c9c0-f8ecc924",
+  "sourceFingerprint": "f8ecc924652b91deb736ee40970b0033e4f8017750a65ee9cbf8db72f676872c",
+  "scope": "First integrated native coastal prototype. Original art, real collision/movement and packaged regressions; visual/human acceptance remains open.",
+  "webVerification": {
+    "command": "pnpm verify",
+    "unitTests": 133,
+    "passed": true
+  },
+  "nativeAutomationGroups": 7,
+  "goldenGamesMatched": 248,
+  "coast": {
+    "scope": "Coastal route correctness, not final art, hoof/sole animation acceptance or rendering FPS",
+    "results": [
+      {
+        "scenario": "coastal-movement",
+        "fixedSimulationHz": 10,
+        "checks": 10957,
+        "failures": 0
+      },
+      {
+        "scenario": "coastal-movement",
+        "fixedSimulationHz": 60,
+        "checks": 65097,
+        "failures": 0
+      },
+      {
+        "scenario": "coastal-movement",
+        "fixedSimulationHz": 144,
+        "checks": 156442,
+        "failures": 0
+      },
+      {
+        "scenario": "capture",
+        "view": "player",
+        "file": "player.png",
+        "visualAcceptance": "requires human review"
+      },
+      {
+        "scenario": "capture",
+        "view": "clearing",
+        "file": "clearing.png",
+        "visualAcceptance": "requires human review"
+      },
+      {
+        "scenario": "capture",
+        "view": "room",
+        "file": "room.png",
+        "visualAcceptance": "requires human review"
+      },
+      {
+        "scenario": "capture",
+        "view": "shore",
+        "file": "shore.png",
+        "visualAcceptance": "requires human review"
+      },
+      {
+        "scenario": "capture",
+        "view": "lookout",
+        "file": "lookout.png",
+        "visualAcceptance": "requires human review"
+      }
+    ],
+    "editor": false
+  },
+  "wholeIsland": [
+    {
+      "fixedSimulationHz": 10,
+      "checks": 5641,
+      "scenarios": 95,
+      "failures": 0
+    },
+    {
+      "fixedSimulationHz": 60,
+      "checks": 32813,
+      "scenarios": 95,
+      "failures": 0
+    },
+    {
+      "fixedSimulationHz": 144,
+      "checks": 78471,
+      "scenarios": 95,
+      "failures": 0
+    }
+  ],
+  "returnCycles": 3,
+  "package": {
+    "physicalGamepadChecked": false,
+    "results": [
+      {
+        "scenario": "cooked-artwork",
+        "basicShapes": 3,
+        "assets": 230
+      },
+      {
+        "scenario": "matches",
+        "passed": 3
+      },
+      {
+        "scenario": "hero-assets-and-melee-only",
+        "passed": 2
+      },
+      {
+        "scenario": "island-terrain-routes-and-match",
+        "passed": 1
+      },
+      {
+        "scenario": "setup-0",
+        "camera": "0,0,1",
+        "picked": 50
+      },
+      {
+        "scenario": "setup-1",
+        "camera": "40,12,0.9",
+        "picked": 50
+      },
+      {
+        "scenario": "setup-2",
+        "camera": "-55,-18,1.1",
+        "picked": 50
+      },
+      {
+        "scenario": "title",
+        "screenshot": "title.png"
+      },
+      {
+        "scenario": "new",
+        "screenshot": "new.png"
+      },
+      {
+        "scenario": "flat",
+        "screenshot": "flat.png"
+      },
+      {
+        "scenario": "autoplay",
+        "screenshot": "autoplay.png",
+        "actions": 694,
+        "requiresVisualVictoryReview": true
+      }
+    ],
+    "executable": "C:\\Users\\LOQ\\.codex\\worktrees\\native-table-feedback\\Catan\\apps\\catnight\\Packaged\\Windows\\Catnight\\Binaries\\Win64\\Catnight.exe"
+  },
+  "performance": {
+    "scope": "20-second uncapped stationary coastal player view after 20-second warmup, offscreen output 1920x1080 at explicit 100% primary resolution, dynamic resolution disabled; not a full moving-route or monitor/input-latency test",
+    "primaryResolutionPercent": 100,
+    "dynamicResolution": false,
+    "samples": 1730,
+    "frameMs": {
+      "mean": 11.566886705202313,
+      "p95": 12.136,
+      "p99": 12.463,
+      "max": 16.606
+    },
+    "gameMs": {
+      "mean": 2.050314450867052,
+      "p95": 2.404,
+      "p99": 2.689,
+      "max": 6.756
+    },
+    "renderMs": {
+      "mean": 11.565073410404626,
+      "p95": 12.057,
+      "p99": 12.31,
+      "max": 13.294
+    },
+    "gpuMs": {
+      "mean": 11.017549132947977,
+      "p95": 11.122,
+      "p99": 11.182,
+      "max": 11.417
+    },
+    "draws": {
+      "mean": 778.7433526011561,
+      "p95": 782.0,
+      "p99": 782.0,
+      "max": 782.0
+    },
+    "triangles": {
+      "mean": 2294337.850867052,
+      "p95": 2295951.0,
+      "p99": 2296047.0,
+      "max": 2296147.0
+    },
+    "framesOver50ms": 0,
+    "hardware": {
+      "cpu": "Core i7-13650HX",
+      "gpu": "RTX 4050 Laptop GPU",
+      "nvidiaDriver": "32.0.15.9597",
+      "ramGiB": 16,
+      "desktopBackground": "normal desktop; other task render tests completed before this sample"
+    }
+  },
+  "provenance": {
+    "blenderScript": {
+      "path": "assets\\blender\\coastal_village.py",
+      "sha256": "6b82fbce744c7b3f853690b0a0b2e478402094f75fa869b4cad97e1e173eedf3"
+    },
+    "manifest": {
+      "units": "metres",
+      "front": "-Y in Blender, force front X on Unreal import",
+      "models": {
+        "CoastalCottage": {
+          "vertices": 87357,
+          "triangles": 39815
+        },
+        "HearthOak": {
+          "vertices": 71052,
+          "triangles": 29680
+        },
+        "BlossomTree": {
+          "vertices": 44556,
+          "triangles": 18832
+        },
+        "StoneWall": {
+          "vertices": 1536,
+          "triangles": 704
+        },
+        "SlateOutcrop": {
+          "vertices": 360,
+          "triangles": 120
+        },
+        "PavingStone": {
+          "vertices": 168,
+          "triangles": 80
+        }
+      },
+      "references": [
+        "03-cottages",
+        "02-trees",
+        "07-rocks",
+        "12-harbours"
+      ],
+      "editableGenerated": "coast-generated.blend",
+      "manualSource": "coast-authored.blend is never overwritten"
+    },
+    "references": [
+      {
+        "path": "assets\\concepts\\references\\02-trees.png",
+        "sha256": "8ae4c4d546545d6c05aaacab997af2e6a37826e31afa023b75c569fb22eda633"
+      },
+      {
+        "path": "assets\\concepts\\references\\03-cottages.png",
+        "sha256": "1af15f120295df6040c108011e67d76463ba76d95cf2c9243cb02f0ce1ff0c0d"
+      },
+      {
+        "path": "assets\\concepts\\references\\07-rocks.png",
+        "sha256": "15f6a25e714e809195dc13a56f1b1f170176395f09c684187ad9222087515dbe"
+      },
+      {
+        "path": "assets\\concepts\\references\\12-harbours.png",
+        "sha256": "51a1699b2a4552a8e092f12e4d3eae2fe5a88e722d1e2de6e56c32c97d82194a"
+      }
+    ],
+    "fbx": [
+      {
+        "name": "BlossomTree.fbx",
+        "sha256": "4715ec3c77c31ad125d2fbc1040f4bf59d197c8641ef46af7f38eb78c3db3927"
+      },
+      {
+        "name": "CoastalCottage.fbx",
+        "sha256": "7f313af85ff70421b49936d410a1e90a48c33f503ba95e214cb061d6d94063c7"
+      },
+      {
+        "name": "HearthOak.fbx",
+        "sha256": "1c73de949868bdb363b08b66f6d806dc0f3dcfb2d7da9f7c937e44e583e334fa"
+      },
+      {
+        "name": "PavingStone.fbx",
+        "sha256": "c07b8e580625389c3606bfdbd978292ff11730f4a82b652effee26ba5cac8d59"
+      },
+      {
+        "name": "SlateOutcrop.fbx",
+        "sha256": "5e958c5d89b8bca50bf9d31e0b9c9caaf7d62b78e41426af8a922d638a4f7bf3"
+      },
+      {
+        "name": "StoneWall.fbx",
+        "sha256": "4a095964093226d262e865b6853d1819ce99b0cfe506b6cfaff90f47fc3eb2a6"
+      }
+    ]
+  },
+  "shellGuard": {
+    "powershell51And7Agree": true,
+    "alteredInputRejectedInBothShells": true,
+    "sourceUnchangedDuringFinalPackage": true
+  },
+  "physicalGamepadChecked": false,
+  "finalArtAccepted": false,
+  "normalSpeedAnimationAccepted": false,
+  "remaining": [
+    "Deliberately authored knight/horse model, rig and motion review",
+    "Final canopy/ground/shore/water/lighting finish",
+    "Interactive doors and wider island rooms/gameplay/audio",
+    "Hands-on comfort, fresh-player tests and full moving-route rendering performance"
+  ]
+}

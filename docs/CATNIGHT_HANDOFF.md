@@ -1,5 +1,38 @@
 # Catnight handoff (2026-11-21)
 
+## Current checkpoint — 2026-12-01
+
+The owner has explicitly chosen **Move the game to Unity** after sharing the Unity tooling
+video at `https://www.tiktok.com/@nicksaraevextra/video/7712459851242294550`. Preserve the
+Unreal and browser implementations as recoverable references; the Unity migration is not
+implemented yet. Tool-source downloads were started under `E:/GameDevTools`; verify their
+completion before describing them as installed. Unity Editor, its license, a Unity project
+and working integrations still need to be established.
+
+The first delivered horse appearance was rejected by the owner. The later source revision
+uses measured section meshes and a voxel union, new tack, fuller hair, reduced coat sheen
+and corrected hoof soles. It is unfinished and has not been packaged or accepted visually.
+Its local Blender export reports 68,662 horse triangles and 25 bones. Seven Unreal automation
+groups and `pnpm verify` passed before this checkpoint's merge; rerun relevant checks after
+integrating the newer work from main. The images/build identity in `validation/horse-rework`
+belong to the older rejected model and must not be presented as evidence for the latest source.
+
+The current commit is a recoverable checkpoint, not a claim that the horse or Unity migration
+is complete. No game rules or save-format changes were intended in this quality pass.
+
+> Native quality work now follows [CATNIGHT_QUALITY_PLAN.md](CATNIGHT_QUALITY_PLAN.md), approved 2026-11-29. Keep this document as architecture/history; use the new plan for production priority and acceptance.
+
+2026-11-29 continuation: the [coastal slice](CATNIGHT_COASTAL_SLICE.md) now adds the first original
+cottage/room, oak/blossom, garden/paving and landing kit to the live native island. Its source,
+import and physical route checks are documented there. Preserve the earlier uncommitted work;
+this prototype does not complete the hero-art, hands-on comfort or finished-place gates.
+
+2026-11-29 horse continuation: [CATNIGHT_HORSE_REWORK.md](CATNIGHT_HORSE_REWORK.md) records
+the owner's cape removal and original native horse rebuild, primary research, checks and
+remaining realism work. Preserve the cape-free knight export and shared UV0 on horse parts.
+The sparse first hair mask disappeared at distance; the revised strand clusters need actual
+game captures as well as source/import tests. Do not call this Red Dead Redemption 2 parity.
+
 Where the native Unreal game stands, so another agent can continue. Read with:
 `docs/UNREAL_NATIVE_PLAN.md` (phases), `docs/CATNIGHT_PARITY.md` (every browser feature, its
 Unreal status and the "better" target), `docs/CATNIGHT_UI_PLAN.md` (the Hall & Chart UI plan:
@@ -8,7 +41,7 @@ test).
 
 ## The goal (owner's words, paraphrased)
 
-The browser game rebuilt entirely in Unreal, for Steam, working title **Catnight**: the *same game*
+The browser game rebuilt entirely in Unreal, for Steam, working title **Catnight**: the _same game_
 with every feature kept, and clearly better in every part, the 3D most of all.
 
 ## Rules for whoever continues
@@ -25,10 +58,10 @@ with every feature kept, and clearly better in every part, the 3D most of all.
 
 ## Done and pushed (origin/main)
 
-| Commit | What |
-|---|---|
-| c821d90 | Phase 1: rules, bots, records ported to C++ (`CatnightRules`), proven step by step against TypeScript |
-| 82f730a | Phase 2 part 1: Unreal project `apps/catnight`, match layer, plain Slate table |
+| Commit  | What                                                                                                                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| c821d90 | Phase 1: rules, bots, records ported to C++ (`CatnightRules`), proven step by step against TypeScript                                                                                      |
+| 82f730a | Phase 2 part 1: Unreal project `apps/catnight`, match layer, plain Slate table                                                                                                             |
 | ec2a1ef | Phase 2 part 2: title / new-game screens, hot-seat curtain, autosave + Continue, undo, targeted offers and counters, leave and victory dialogs, keys and gamepad on the board; parity list |
 
 ## Completed locally: phase 3, first part (the 3D war table)
@@ -83,6 +116,7 @@ Verified: builds; screenshots in `apps/catnight/validation/board3d-*.png`; pick 
 46 of 46 legal spots from three camera angles.
 
 **Completion check (2026-11-21):**
+
 - The editor-target build succeeds, including the final camera-hint panel edit.
 - `pnpm catnight:test` completes: **PASSED: 3 automation tests**. All 248 golden games match
   (116,078 actions, 2,417 rejected, 96,489 bot moves, 90,531 probes); 12 match games reach a
@@ -172,6 +206,7 @@ checkout's remaining edits are another session's work; do not stage or overwrite
 branch preserves `STableHud.cpp`/HallKit and adds the shared board-view motion flag.
 
 Implemented:
+
 - Carved, bevelled bone dice, a felt/timber tray, a rules-result-driven toss and textual result.
   The toss is kinematic, not a new RNG or physics referee. Real dice physics/camera nudge remain.
 - Five-second masked construction of the original painted cottages/halls, including setup and
@@ -189,6 +224,7 @@ Implemented:
 - Map notes use HallKit vellum beside the board, clear of the Herald; the Lists show dice results.
 
 Validation support:
+
 - `Catnight.Match.TableFeedback` drives the real match + actor: 36 dice pairs, 10/60/144 Hz
   construction, painted atlas/owner-colour preservation, undo/Continue, reduced motion, real
   production events, and an editor shader-graph connection regression. There are now four native
@@ -403,3 +439,29 @@ Phase 4 is partial: closed house shells, static sheep and sails, no crop wind, f
 modes/markers, footstep audio, chest/combat/customization, per-leg terrain IK or Steam yet.
 Continue from those gates rather than claiming parity is complete. This rework is local;
 no new push was requested. Stage named files only if committing, and ask before any new push.
+
+## Movement, summit routes and presentation rework (2026-11-27)
+
+Current work is on `codex/native-table-feedback` in the isolated Codex worktree. The older
+uncommitted foundation was preserved in the named stash before fast-forwarding to main's
+`297c9c0`; do not pop it over this rework. Another session may still work in `E:/Catan`.
+
+The owner requested upright natural knight walk/run/crouch, a smoother cartoon-realistic horse,
+walkable mountains, livelier water/sky/foliage/light, connected table harbor landings, a fitting UI,
+stationary player cards, no keyboard-instruction strip and no 3D dice/tray. The changes are native
+in `apps/catnight` and its Blender/import tools. `SDiceResult` is shared by table and exploration;
+exact dice faces and total are reconstructed from accepted events on replay and written to the log.
+No rules, RNG, record schema, browser gameplay or online protocol changed.
+
+Knight foot placement uses game-thread traces and worker-thread two-bone IK, disabled while riding.
+Mounted clips preserve the reference hip anchor; the movement suite checks saddle/rein contact.
+Solid scenery reserves the actual summit polyline, including its approach, rather than relying on
+the faster approximate painted-path distance. There are 15 crag summit routes on the review seed;
+all 2,415 floor/slope samples and the existing 5,453 connected route samples pass.
+
+Rebuild original assets with `pnpm catnight:import`, `pnpm catnight:heroes`, `pnpm catnight:island`.
+Living sky/wind/water materials are mandatory in package preflight. Keep generated binary output
+ignored. Final rendered/packaged validation evidence is recorded alongside this milestone when
+completed. Remaining phase 4 work includes interiors, native combat/chest, customization, ambient
+animals, sails, footstep audio, horse per-leg terrain IK, map modes, streaming and physical controller
+acceptance. This does not claim Fortnite fidelity or a complete phase 4. No new push is authorized.

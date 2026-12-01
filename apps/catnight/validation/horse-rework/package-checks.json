@@ -1,0 +1,56 @@
+{
+    "physicalGamepadChecked":  false,
+    "results":  [
+                    {
+                        "scenario":  "cooked-artwork",
+                        "basicShapes":  3,
+                        "assets":  237
+                    },
+                    {
+                        "scenario":  "matches",
+                        "passed":  3
+                    },
+                    {
+                        "scenario":  "hero-assets-and-melee-only",
+                        "passed":  2
+                    },
+                    {
+                        "scenario":  "island-terrain-routes-and-match",
+                        "passed":  1
+                    },
+                    {
+                        "scenario":  "setup-0",
+                        "camera":  "0,0,1",
+                        "picked":  50
+                    },
+                    {
+                        "scenario":  "setup-1",
+                        "camera":  "40,12,0.9",
+                        "picked":  50
+                    },
+                    {
+                        "scenario":  "setup-2",
+                        "camera":  "-55,-18,1.1",
+                        "picked":  50
+                    },
+                    {
+                        "scenario":  "title",
+                        "screenshot":  "title.png"
+                    },
+                    {
+                        "scenario":  "new",
+                        "screenshot":  "new.png"
+                    },
+                    {
+                        "scenario":  "flat",
+                        "screenshot":  "flat.png"
+                    },
+                    {
+                        "scenario":  "autoplay",
+                        "screenshot":  "autoplay.png",
+                        "actions":  694,
+                        "requiresVisualVictoryReview":  true
+                    }
+                ],
+    "executable":  "C:\\Users\\LOQ\\.codex\\worktrees\\native-table-feedback\\Catan\\apps\\catnight\\Packaged\\Windows\\Catnight\\Binaries\\Win64\\Catnight.exe"
+}

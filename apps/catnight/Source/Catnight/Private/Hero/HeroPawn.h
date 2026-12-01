@@ -40,6 +40,8 @@ public:
 private:
 	void TickValidation(float Dt);
 	void TickIslandValidation(float Dt);
+	void TickCoastValidation(float Dt);
+	int32 CoastTarget=1;
 	void Travel(const FVector& Direction, float Value);
 	void Forward(float Value);
 	void Right(float Value);

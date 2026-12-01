@@ -1,0 +1,329 @@
+{
+  "recordedAtUtc": "2026-11-29T16:17:03.776600+00:00",
+  "scope": "Original native horse asset rework and cape removal. Actual packaged-game evidence; RDR2 likeness, full motion library and human acceptance remain open.",
+  "buildId": "20261129-161008-297c9c0-25241b90",
+  "sourceFingerprint": "25241b903a1782402e559ee208db11fcef0ae95f560e9d97f1cb26c2d9115e71",
+  "sourceDirty": true,
+  "sourceSha256": {
+    "assets/blender/native_horse_art.py": "b54b5fae5a473c62140d120b2bcd989be16dbf7036f8ffced86a2071355109a6",
+    "assets/blender/horse.py": "40be578ffdce52fbc1008b80e6da8941a773dd3188b3ef21fe8ab56e9b55ecf3",
+    "assets/blender/knight.py": "05f8382f099476eadbd641efa37931c4ff8ffdf5f7bf24b6809974b5c7853ba9",
+    "assets/blender/common.py": "e13df8e3bf69be3389c1b6361a4216fb3b7672106d131345f922407917ec2e2d",
+    "apps/catnight/Tools/build_heroes.py": "7fa6d78e8e244a5c3eb2eb6667a6fa5fd85a69bfff8a990a93f3353cb08e078a",
+    "apps/catnight/Tools/import_heroes.py": "85c7e6d9f644d6cb19e9ccd13a31d1ebe59bc297231a46257381367f33e22650"
+  },
+  "blenderVersion": "5.2.3 LTS",
+  "sourceArt": {
+    "schema": 1,
+    "units": "metres in Blender; centimetres in Unreal",
+    "source": "Original parametric meshes and owner-supplied concept sheets",
+    "models": {
+      "Knight": {
+        "triangles": 5352,
+        "vertices": 3766,
+        "bones": 19,
+        "materials": 5,
+        "clips": {
+          "Idle": {
+            "seconds": 2.0,
+            "frames": 121,
+            "max_stance_ankle_error_m": 0
+          },
+          "Walk": {
+            "seconds": 0.75,
+            "frames": 46,
+            "max_stance_ankle_error_m": 0.0
+          },
+          "Run": {
+            "seconds": 0.5166666666666667,
+            "frames": 32,
+            "max_stance_ankle_error_m": 0.0
+          },
+          "CrouchIdle": {
+            "seconds": 2.0,
+            "frames": 121,
+            "max_stance_ankle_error_m": 0
+          },
+          "CrouchWalk": {
+            "seconds": 1.0,
+            "frames": 61,
+            "max_stance_ankle_error_m": 0.0
+          },
+          "RideIdle": {
+            "seconds": 2.0,
+            "frames": 121,
+            "max_stance_ankle_error_m": 0
+          },
+          "RideWalk": {
+            "seconds": 1.0,
+            "frames": 61,
+            "max_stance_ankle_error_m": 0
+          },
+          "RideGallop": {
+            "seconds": 0.6,
+            "frames": 37,
+            "max_stance_ankle_error_m": 0
+          }
+        },
+        "anchors": {
+          "Hips": [
+            0.0,
+            0.0,
+            0.9
+          ],
+          "GripL": [
+            0.253,
+            -0.008,
+            0.836
+          ],
+          "GripR": [
+            -0.253,
+            -0.008,
+            0.836
+          ]
+        }
+      },
+      "Horse": {
+        "triangles": 76904,
+        "vertices": 41454,
+        "bones": 25,
+        "materials": 7,
+        "clips": {
+          "Idle": {
+            "seconds": 2.0,
+            "frames": 121,
+            "max_stance_ankle_error_m": 0
+          },
+          "Walk": {
+            "seconds": 1.0,
+            "frames": 61,
+            "max_stance_ankle_error_m": 0.000687
+          },
+          "Gallop": {
+            "seconds": 0.6,
+            "frames": 37,
+            "max_stance_ankle_error_m": 0.000785
+          }
+        },
+        "anchors": {
+          "BitL": [
+            0.0756,
+            -1.3176,
+            1.512
+          ],
+          "BitR": [
+            -0.0756,
+            -1.3176,
+            1.512
+          ],
+          "Seat": [
+            0.0,
+            0.0,
+            1.69954
+          ]
+        }
+      }
+    },
+    "references": [
+      {
+        "file": "assets/concepts/references/00-knight.png",
+        "sha256": "e1cf7148268b88c76c9a6aee61906fd8227e71ee511d533569047d06c448dabf"
+      },
+      {
+        "file": "assets/concepts/references/17-animals.png",
+        "sha256": "0b6bc6bd7464bd15812444b3714621ac91f33f8f317288ed44131e9f20ef754e"
+      },
+      {
+        "file": "assets/concepts/references/19-customization.png",
+        "sha256": "e38419e10f8d915e06fff14cc1bba6294e6c64530e0dbf0693a9de6b64ca41b1"
+      }
+    ]
+  },
+  "nativeAutomation": {
+    "groupsPassed": 7,
+    "goldenGamesMatched": 248,
+    "goldenActions": 116509,
+    "log": "Saved/HorseRework/horse-final-automation.log"
+  },
+  "webReferenceVerification": {
+    "command": "pnpm verify",
+    "passed": true,
+    "unitTests": 133,
+    "log": "Saved/Logs/horse-web-verify.log"
+  },
+  "heroMovement": {
+    "editor": [
+      {
+        "fixedSimulationHz": 10,
+        "checks": 401,
+        "physicalScenarios": 13,
+        "failures": 0
+      },
+      {
+        "fixedSimulationHz": 60,
+        "checks": 2419,
+        "physicalScenarios": 13,
+        "failures": 0
+      },
+      {
+        "fixedSimulationHz": 144,
+        "checks": 5818,
+        "physicalScenarios": 13,
+        "failures": 0
+      }
+    ],
+    "package": [
+      {
+        "fixedSimulationHz": 10,
+        "checks": 401,
+        "physicalScenarios": 13,
+        "failures": 0
+      },
+      {
+        "fixedSimulationHz": 60,
+        "checks": 2419,
+        "physicalScenarios": 13,
+        "failures": 0
+      },
+      {
+        "fixedSimulationHz": 144,
+        "checks": 5818,
+        "physicalScenarios": 13,
+        "failures": 0
+      }
+    ]
+  },
+  "heroTableReturn": {
+    "editor": true,
+    "package": true
+  },
+  "coast": {
+    "scope": "Coastal route correctness, not final art, hoof/sole animation acceptance or rendering FPS",
+    "results": [
+      {
+        "scenario": "coastal-movement",
+        "fixedSimulationHz": 10,
+        "checks": 10957,
+        "failures": 0
+      },
+      {
+        "scenario": "coastal-movement",
+        "fixedSimulationHz": 60,
+        "checks": 65097,
+        "failures": 0
+      },
+      {
+        "scenario": "coastal-movement",
+        "fixedSimulationHz": 144,
+        "checks": 156442,
+        "failures": 0
+      }
+    ],
+    "editor": false
+  },
+  "package": {
+    "physicalGamepadChecked": false,
+    "results": [
+      {
+        "scenario": "cooked-artwork",
+        "basicShapes": 3,
+        "assets": 237
+      },
+      {
+        "scenario": "matches",
+        "passed": 3
+      },
+      {
+        "scenario": "hero-assets-and-melee-only",
+        "passed": 2
+      },
+      {
+        "scenario": "island-terrain-routes-and-match",
+        "passed": 1
+      },
+      {
+        "scenario": "setup-0",
+        "camera": "0,0,1",
+        "picked": 50
+      },
+      {
+        "scenario": "setup-1",
+        "camera": "40,12,0.9",
+        "picked": 50
+      },
+      {
+        "scenario": "setup-2",
+        "camera": "-55,-18,1.1",
+        "picked": 50
+      },
+      {
+        "scenario": "title",
+        "screenshot": "title.png"
+      },
+      {
+        "scenario": "new",
+        "screenshot": "new.png"
+      },
+      {
+        "scenario": "flat",
+        "screenshot": "flat.png"
+      },
+      {
+        "scenario": "autoplay",
+        "screenshot": "autoplay.png",
+        "actions": 694,
+        "requiresVisualVictoryReview": true
+      }
+    ],
+    "executable": "C:\\Users\\LOQ\\.codex\\worktrees\\native-table-feedback\\Catan\\apps\\catnight\\Packaged\\Windows\\Catnight\\Binaries\\Win64\\Catnight.exe"
+  },
+  "mcp": "mcp-inspection.json",
+  "captures": {
+    "origin": "Actual standalone Unreal game; no concept art or compositing",
+    "resolution": [
+      1600,
+      900
+    ],
+    "screenPercentage": 100,
+    "files": {
+      "side.png": "live coastal island",
+      "portrait.png": "live coastal island",
+      "knight-back.png": "live coastal island",
+      "ride.png": "movement inspection yard",
+      "gallop.png": "movement inspection yard",
+      "crouch.png": "movement inspection yard"
+    },
+    "yardCaptureResolution": [
+      1280,
+      800
+    ]
+  },
+  "renderingSample": {
+    "scope": "Stationary horse close-up on live coastal island; no A/B comparison or complete moving-route claim",
+    "warmupSeconds": 20,
+    "sampleSeconds": 20,
+    "frames": 1800,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "screenPercentage": 100,
+    "dynamicResolution": false,
+    "rhi": "D3D12",
+    "fpsAsLogged": 90.0,
+    "frameAverageMs": 11.12,
+    "frameP95Ms": 11.783,
+    "frameMaximumMs": 17.127,
+    "over33_4ms": 0,
+    "background": "No other game/editor test running. Wallpaper Engine process was present; its pause state was not controlled.",
+    "csv": "horse-closeup-perf.csv"
+  },
+  "acceptance": {
+    "ownerFinalArtApproval": false,
+    "normalSpeedMotionApproval": false,
+    "physicalGamepadThisPass": false,
+    "rdr2ParityClaimed": false,
+    "perHoofTerrainIKComplete": false
+  },
+  "nextWork": "See docs/CATNIGHT_HORSE_REWORK.md: silhouette/retopology, authored transitions and turns, terrain hoof contact, behavior/audio, moving-route performance and human acceptance."
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "final editor scene inspection through Epic Unreal MCP, separate from packaged gameplay",
+  "level": "/Game/Generated/Island/Review/IslandPreview",
+  "actor": {
+    "refPath": "/Game/Generated/Island/Review/IslandPreview.IslandPreview:PersistentLevel.CatnightIsland_0"
+  },
+  "properties": {
+    "PreviewSeed": "island-rework",
+    "CoastAnchorLocal": {
+      "x": 22191.5152037058,
+      "y": -12812.27708189996,
+      "z": 0
+    },
+    "CoastHillLocal": {
+      "x": 3600,
+      "y": 2400
+    },
+    "CoastYaw": 60,
+    "SceneryInstances": 223606,
+    "TerrainTriangles": 48722
+  }
+}

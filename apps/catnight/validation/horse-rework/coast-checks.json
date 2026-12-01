@@ -1,0 +1,24 @@
+﻿{
+    "scope":  "Coastal route correctness, not final art, hoof/sole animation acceptance or rendering FPS",
+    "results":  [
+                    {
+                        "scenario":  "coastal-movement",
+                        "fixedSimulationHz":  10,
+                        "checks":  10957,
+                        "failures":  0
+                    },
+                    {
+                        "scenario":  "coastal-movement",
+                        "fixedSimulationHz":  60,
+                        "checks":  65097,
+                        "failures":  0
+                    },
+                    {
+                        "scenario":  "coastal-movement",
+                        "fixedSimulationHz":  144,
+                        "checks":  156442,
+                        "failures":  0
+                    }
+                ],
+    "editor":  false
+}

@@ -1,0 +1,142 @@
+{
+  "date": "2026-11-29",
+  "build": {
+    "schema": 1,
+    "buildId": "20261129-042708-297c9c0-470416fa",
+    "builtAtUtc": "2026-11-29T04:27:08.4156523Z",
+    "sourceRoot": "C:\\Users\\LOQ\\.codex\\worktrees\\native-table-feedback\\Catan\\apps\\catnight",
+    "sourceCommit": "297c9c0e88c85ed908c6da1f5129512cd80442f0",
+    "sourceDirty": true,
+    "sourceFingerprint": "470416fa01662d146c3ca92e0c5f3a103ee33711e7bdc26876d211f40aa656a9",
+    "configuration": "Development",
+    "engineVersion": "5.8.4-58902052",
+    "executable": "Catnight/Binaries/Win64/Catnight.exe",
+    "executableSha256": "e51a311ed152cd524873fa71433e44b238ebfe1f23b8f53ed01d106bfdd805c8",
+    "containers": [
+      {
+        "sha256": "89a65609a992d58287c554acf10dae1738bf3612edbde9c908440b115e795d70",
+        "path": "Catnight/Content/Paks/Catnight-Windows.pak"
+      },
+      {
+        "sha256": "0f29e30b51231e377061611b67e3469b589f5b4011ed9816e392cd1e219b629d",
+        "path": "Catnight/Content/Paks/Catnight-Windows.ucas"
+      },
+      {
+        "sha256": "dbc1c2751ecc0cdebc0772e6a2c3e7cf6b6bfb72fdabb04000295b69bd7babc1",
+        "path": "Catnight/Content/Paks/Catnight-Windows.utoc"
+      },
+      {
+        "sha256": "0e833273fd0e202267ac6248635495f0e255267cb9490691434f793372e31bbc",
+        "path": "Catnight/Content/Paks/global.ucas"
+      },
+      {
+        "sha256": "fee34eaa29d801f8273caae1acf71257c4fe55087006139fab2c49693e290b38",
+        "path": "Catnight/Content/Paks/global.utoc"
+      }
+    ]
+  },
+  "scope": "M0 technical baseline, not final art, gameplay comfort or release certification",
+  "commands": {
+    "pnpm verify": "passed: typecheck, zero-warning lint, 133 tests, production build",
+    "pnpm catnight:test -NoBuild": "7 groups; 248/248 golden games; 12 full games; hotseat/save/undo; table; hero; island",
+    "pnpm catnight:test-package": {
+      "physicalGamepadChecked": false,
+      "results": [
+        {
+          "scenario": "cooked-artwork",
+          "basicShapes": 3,
+          "assets": 213
+        },
+        {
+          "scenario": "matches",
+          "passed": 3
+        },
+        {
+          "scenario": "hero-assets-and-melee-only",
+          "passed": 2
+        },
+        {
+          "scenario": "island-terrain-routes-and-match",
+          "passed": 1
+        },
+        {
+          "scenario": "setup-0",
+          "camera": "0,0,1",
+          "picked": 50
+        },
+        {
+          "scenario": "setup-1",
+          "camera": "40,12,0.9",
+          "picked": 50
+        },
+        {
+          "scenario": "setup-2",
+          "camera": "-55,-18,1.1",
+          "picked": 50
+        },
+        {
+          "scenario": "title",
+          "screenshot": "title.png"
+        },
+        {
+          "scenario": "new",
+          "screenshot": "new.png"
+        },
+        {
+          "scenario": "flat",
+          "screenshot": "flat.png"
+        },
+        {
+          "scenario": "autoplay",
+          "screenshot": "autoplay.png",
+          "actions": 694,
+          "requiresVisualVictoryReview": true
+        }
+      ],
+      "executable": "C:\\Users\\LOQ\\.codex\\worktrees\\native-table-feedback\\Catan\\apps\\catnight\\Packaged\\Windows\\Catnight\\Binaries\\Win64\\Catnight.exe"
+    },
+    "powershell -File apps/catnight/Tests/build-identity.tests.ps1": "passed; stable fingerprint, unchanged-mtime source change, runtime art, excluded output",
+    "powershell -File apps/catnight/Tests/quality-review.ps1": "6 actual package captures; correct fixed camera logs and no material/error fallbacks"
+  },
+  "findings": [
+    {
+      "case": "long Next up name",
+      "change": "bounded fill-width text with deliberate ellipsis and full-name tooltip",
+      "views": ["long-name-720.png", "long-name-1080.png"],
+      "visualReview": "label remains inside its panel at both actual client sizes"
+    },
+    {
+      "case": "dense/long log and Trade panel",
+      "views": ["long-name-720.png", "trade-900.png"],
+      "visualReview": "bounded panels and visible scroll areas; does not certify every action/dialog"
+    },
+    {
+      "case": "victory results",
+      "change": "explicit text line sizes and ribbon face bounds; wait after the win event before capture",
+      "view": "victory.png",
+      "visualReview": "winner name, row names, headings and VP breakdown readable after 694 actions"
+    },
+    {
+      "case": "black water in temporary MCP preview",
+      "change": "removed emissive fill; hold/warm camera and require fixed-view activation",
+      "views": ["ocean-grazing.png", "ocean-overhead.png", "ocean-away.png", "mcp-water-final.png"],
+      "visualReview": "blue water without artificial fill in sampled native/editor views; final water appearance is not accepted",
+      "material": "translucent SurfacePerPixelLighting; per-pixel fog; emissive input unconnected",
+      "diagnosis": "one-frame temporary-camera preview discrepancy did not reproduce in settled camera/native captures; no specific reflection subsystem is claimed proven"
+    }
+  ],
+  "lifecycle": {
+    "buildId": "20261129-042708-297c9c0-470416fa",
+    "yard": "passed: restored hall/daylight, table view/input, one dice owner",
+    "island": "passed: 3 cycles, unchanged record and restored table camera/input/hall",
+    "logs": ["hero-return.log", "island-return.log"]
+  },
+  "excludes": [
+    "The earlier 20261129-current ocean captures did not activate their requested camera; they are excluded.",
+    "The earlier 061746 victory capture was taken before the victory hierarchy settled; it is excluded.",
+    "Render frame pacing, physical controller use, fresh-player usability, final models and complete manual matches remain unverified.",
+    "The approved target concept is separate from gameplay captures; the current island is still a prototype."
+  ],
+  "reviewSource": "Saved/QualityReview/package-20261129-063424",
+  "packageTestSource": "Saved/PackageValidation/20261129-062711-980"
+}

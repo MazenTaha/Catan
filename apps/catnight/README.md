@@ -1,8 +1,33 @@
 # Catnight (working title) in Unreal
 
+Current production priority: [Catnight quality plan](../../docs/CATNIGHT_QUALITY_PLAN.md).
+
 The game rebuilt natively in Unreal Engine 5.8, without the browser inside it. Plan and phases:
 [`docs/UNREAL_NATIVE_PLAN.md`](../../docs/UNREAL_NATIVE_PLAN.md). The old browser-wrapper app
 (`apps/unreal`) keeps working until this one replaces it.
+
+## Current movement and presentation rework
+
+The native table uses stationary player cards, a 2D last-roll readout and a bounded log;
+there is no physical dice tray or keyboard-instruction ribbon. Dice faces and their total
+are written to the log and remain visible at the bottom left while exploring. The UI scales
+against the actual window dimensions so its panels and resource art fit smaller windows.
+
+The original Blender knight has upright, reach-driven walking/running poses, no back cape
+and native two-bone foot placement on terrain. Walk / sprint / crouch are 1.6 / 5.5 / 0.85 m/s;
+mounted walk / gallop are 2 / 7 m/s. Crouch remains silent and cannot be sped up by sprint.
+The horse has an original anatomical sculpt, articulated forearms/gaskins, short-coat detail,
+masked mane/tail and reach-driven gaits; it retains saddle, rein and supported mount/dismount
+alignment. Horse per-leg terrain IK remains open. The [horse rework and research](../../docs/CATNIGHT_HORSE_REWORK.md)
+record the owner's realism reference, actual native captures and remaining production gates.
+
+Mountain relief is now collision terrain with bounded slopes and marked summit switchbacks.
+Solid scenery leaves clearance around the actual route polylines. Original five-shape woodland,
+rooted foliage wind, drifting procedural clouds, rippled blue-green water and warm key / cool
+fill lighting bring life to the island. The miniature table has warmer directional light,
+connected roads and supported timber harbor landings. Rebuild generated assets with
+`pnpm catnight:import`, `pnpm catnight:heroes` and `pnpm catnight:island` before packaging;
+model/material outputs are ignored by git.
 
 ## What is here (native table and playable island foundation)
 
@@ -45,7 +70,8 @@ The game rebuilt natively in Unreal Engine 5.8, without the browser inside it. P
 
   `render_ui.mjs` reads `design/hall-chart/assets` (the owner's local design pack) and the web
   game's card art; it uses the repo's Playwright Chromium. `node apps/catnight/Tools/render_ui.mjs
-  glyphs/` re-renders only the images whose names start with that prefix.
+glyphs/` re-renders only the images whose names start with that prefix.
+
 - **Sounds:** `node apps/catnight/Tools/render_sfx.mjs` renders the web game's synthesized effects
   (`apps/web/src/audio/synth.ts`, run unchanged in Chromium) and the UI foley to
   `Content/Slate/Sounds/*.wav` (committed). `Ui/HallSound.*` plays them as procedural waves on
@@ -235,12 +261,12 @@ It measures uncapped unless `-CatnightPerfCapped` (with `-CatnightFrameRate=0|1|
 Measured 2026-11-22, packaged Development build, 1920×1080, RTX 4050 Laptop (6 GB), i7-13650HX,
 uncapped:
 
-| Scene | fps | GPU ms | Game thread ms | p99 frame ms | Draws | Memory |
-|---|---|---|---|---|---|---|
-| Title | 1229 | 0.22 | 0.8 | 1.4 | 40 | 0.96 GB |
-| Table, midday (67 moves in) | 169 | 5.45 | 2.2 | 6.8 | 730 | 1.02 GB |
-| Table, night, late game (260 moves) | 156 | 5.93 | 2.2 | 7.4 | 890 | 1.07 GB |
-| Whole bot game (312 moves, to victory) | 160 | 5.77 | 2.2 | 7.5 | 800 | 1.04 → 1.06 GB |
+| Scene                                  | fps  | GPU ms | Game thread ms | p99 frame ms | Draws | Memory         |
+| -------------------------------------- | ---- | ------ | -------------- | ------------ | ----- | -------------- |
+| Title                                  | 1229 | 0.22   | 0.8            | 1.4          | 40    | 0.96 GB        |
+| Table, midday (67 moves in)            | 169  | 5.45   | 2.2            | 6.8          | 730   | 1.02 GB        |
+| Table, night, late game (260 moves)    | 156  | 5.93   | 2.2            | 7.4          | 890   | 1.07 GB        |
+| Whole bot game (312 moves, to victory) | 160  | 5.77   | 2.2            | 7.5          | 800   | 1.04 → 1.06 GB |
 
 Engine start 1.3 s (2.7 s cold). The whole game had one frame over 16.7 ms (19 ms) and no frame over
 33 ms; a move costs no more game-thread time than a quiet frame. The table is GPU-bound: the render
@@ -293,7 +319,8 @@ pipeline too. `pnpm catnight:test-heroes` checks imported rigs, physical movemen
 poses in the packaged executable. Editable Blender files are generated in `SourceArt/Heroes`.
 See [`docs/CATNIGHT_HEROES.md`](../../docs/CATNIGHT_HEROES.md) for controls and scope. This yard
 shares its knight/horse controls with **Explore island** in the match. The live island is now
-playable; interiors, combat, ambient animation and the other phase 4 parity gates remain open.
+playable; the first coastal cottage family has open rooms. Broader interiors, combat, ambient
+animation and the other phase 4 parity gates remain open.
 
 - `CatnightRules.Build.cs` sets `FPSemantics = Precise` and turns unity builds off. Unreal compiles
   game modules with `/fp:fast` by default, which would let the bots' scores round differently from
@@ -304,10 +331,10 @@ playable; interiors, combat, ambient animation and the other phase 4 parity gate
 
 ## Table feedback milestone
 
-The native table now has carved, bevelled bone dice in a timber/felt tray. Their visual toss is
-kinematic and lands on the rules' result; it never rolls a second rules RNG or delays input.
-The Lists repeat the result in text. Physics-simulated dice and the camera nudge remain
-later presentation work.
+The native table and exploration HUD share a parchment dice indicator with both faces and
+the authoritative total. The log repeats the result in text; replay restores the last roll.
+The owner requested removal of the physical dice/tray, so no 3D toss is shown. The indicator
+never rolls a second rules RNG or delays input.
 
 New settlements (including setup) and city upgrades reveal their original painted geometry
 from foundation through walls to roof over five seconds, with temporary timber scaffolding and
@@ -317,7 +344,7 @@ The Hall Settings reduced-motion preference controls both the UI and board; no s
 preference is stored. Map notes use HallKit vellum, reached by hover or I / left-stick click.
 Buildings face their strongest producing neighbour; number tokens and pips turn toward the
 orbit camera. The production event's actual paid hexes get a warm marker and `+`; a blocked
-hex gets `X`. The indicators wait for the dice to settle and then expire, and respect the
+hex gets `X`. The indicators use a short presentation delay and then expire, and respect the
 robber and bank-shortage event data. They do not infer payouts from number tokens.
 
 Visual regression captures (Development package, saving disabled):
@@ -341,3 +368,79 @@ connection. Packaged smoke tests reject shader compilation/default-material fall
 Validation scope and selected captures: [`validation/table-feedback.json`](validation/table-feedback.json).
 The table milestone is integrated with the Hall/UI first pass; the real hall, remaining UI and
 audio, further island parity and Steam multiplayer remain in the native plan.
+
+
+## Use the verified package from this checkout
+
+`pnpm catnight:play` checks the native source/imported-art fingerprint, game executable and
+cooked containers against `Packaged/Windows/Catnight-build.json`. If needed, it rebuilds this
+checkout's package before opening it. It never falls back to another checkout.
+`powershell -File apps/catnight/play.ps1 -CheckOnly` verifies the package without launching.
+The manifest records build ID, UTC time, source commit/dirty state, source/input fingerprint,
+engine version and artifact hashes. It identifies the actual on-disk runtime inputs; it does
+not certify artistic quality or replace DCC import/source review. Generated editor review
+maps and Python cache files are excluded from the runtime fingerprint.
+
+Opt-in fixed review camera: `-CatnightNoSave -CatnightIsland=0
+-CatnightView=<localX>,<localY>,<localZ>,<pitch>,<yaw>`. Coordinates are relative to the island,
+so packaged and editor views can be compared. The camera borrows player exposure settings.
+It activates only with saving disabled, and logs `CATNIGHT FIXED VIEW`; capture checks must
+assert that log before calling an image a fixed-camera result.
+
+
+## Quality review captures
+
+Run `powershell -File apps/catnight/Tests/quality-review.ps1` after packaging. It verifies the
+identified package, then captures long names at 720p/1080p, the 900p Trade panel, and three
+fixed ocean views with saving disabled. It checks the requested camera log and rejects
+material/error fallbacks. Inspect the images: a successful capture is not artistic acceptance.
+
+For an isolated MCP editor on port 8001, capture a settled viewport with:
+
+```powershell
+python apps/catnight/Tools/unreal_mcp.py --url http://127.0.0.1:8001/mcp capture --out apps/catnight/Saved/QualityReview/editor.png --args-file apps/catnight/Saved/QualityReview/camera.json
+```
+
+The arguments JSON may contain `captureTransform` with `location` and `rotation`; omitting it
+uses the current editor camera. The helper holds that pose for 16 redraws by default, writes
+PNG/metadata, then restores the prior view. Inspect shader compilation and exposure separately.
+The single-frame temporary-camera MCP capture previously showed a black ocean that did not
+reproduce in the game or the settled editor view. The blue emissive workaround was removed;
+this diagnosis does not certify water appearance under every lighting/reflection setting.
+
+The approved concept and remaining gates are in the [visual guide](../../docs/CATNIGHT_VISUAL_GUIDE.md)
+and [quality plan](../../docs/CATNIGHT_QUALITY_PLAN.md). Current game captures remain evidence of
+a prototype, separate from that original target concept.
+
+
+## First village scale study
+
+The approved direction has a separate editable blockout; it does not replace the live island.
+See the [visual guide and captures](../../docs/CATNIGHT_VISUAL_GUIDE.md). Sources:
+`assets/blender/quality_slice.py`, `quality_slice_seed.py`, `quality_slice_unreal.py` and
+`quality_slice_verify.py`. Blender produces `SourceArt/QualitySlice/quality_slice.blend`.
+The default build protects existing editable output; preserve manual edits before explicitly
+refreshing disposable generated output with `-- --refresh-generated`.
+
+Seed `/Game/Generated/Island/Review/QualitySliceV1` once through Unreal's Python commandlet
+using `quality_slice_seed.py`. Open that map in an isolated interactive editor on port 8001,
+then run `python assets/blender/quality_slice_unreal.py`. It places the shared geometry through
+MCP and refuses a populated map. Preserve existing versions; choose a new version for a new
+composition. Epic's current asset-save MCP API does not persist this map package: use the
+editor's Save command (interactive mode, without `-unattended`) after placement, then run
+`python assets/blender/quality_slice_verify.py`. That check reopens the map and samples vertical
+support; it deliberately does not certify capsule clearance, camera comfort or final art.
+The review map remains outside the runtime fingerprint and cook.
+
+The identified package baseline and limits are recorded in
+[validation/quality-baseline/report.json](validation/quality-baseline/report.json).
+
+## Live coastal village prototype
+
+The [coastal slice](../../docs/CATNIGHT_COASTAL_SLICE.md) now integrates an original cottage/room,
+oak/blossom trees, stone gardens, paving, a shore landing and a short climb into the actual
+match island. `pnpm catnight:coast` rebuilds/imports this Blender family; it is also included in
+`catnight:import`. `pnpm catnight:test-coast` checks five walking/riding modes at fixed 10/60/144 Hz
+and retains player/clearing/room/shore/lookout game images. Use `-Editor` before packaging.
+Its art, comfort and final hero-motion gates remain open; this is not the target concept rendered
+as finished gameplay. The older isolated scale study remains available for comparison.

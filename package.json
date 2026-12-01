@@ -33,7 +33,10 @@
     "unreal:export": "pnpm --filter @hexfall/server exec tsx ../../apps/web/scripts/unreal/export-world.ts",
     "unreal:web": "pnpm build && node apps/unreal/stage-web-game.mjs",
     "unreal:open": "powershell -NoProfile -ExecutionPolicy Bypass -File apps/unreal/open-island.ps1",
-    "unreal:test": "pnpm unreal:export && pnpm --filter @hexfall/server exec tsx --test ../../apps/web/scripts/unreal/glb.test.ts"
+    "unreal:test": "pnpm unreal:export && pnpm --filter @hexfall/server exec tsx --test ../../apps/web/scripts/unreal/glb.test.ts",
+    "catnight:play": "powershell -NoProfile -ExecutionPolicy Bypass -File apps/catnight/play.ps1 -BuildIfNeeded",
+    "catnight:coast": "powershell -NoProfile -ExecutionPolicy Bypass -File apps/catnight/import-coast.ps1",
+    "catnight:test-coast": "powershell -NoProfile -ExecutionPolicy Bypass -File apps/catnight/test-coast.ps1"
   },
   "devDependencies": {
     "@eslint/js": "^9.13.0",

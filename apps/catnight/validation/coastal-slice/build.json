@@ -1,0 +1,36 @@
+﻿{
+    "schema":  1,
+    "fingerprintAlgorithm":  "sha256-ordinal-v2",
+    "buildId":  "20261129-113903-297c9c0-f8ecc924",
+    "builtAtUtc":  "2026-11-29T11:39:03.4837376Z",
+    "sourceRoot":  "C:\\Users\\LOQ\\.codex\\worktrees\\native-table-feedback\\Catan\\apps\\catnight",
+    "sourceCommit":  "297c9c0e88c85ed908c6da1f5129512cd80442f0",
+    "sourceDirty":  true,
+    "sourceFingerprint":  "f8ecc924652b91deb736ee40970b0033e4f8017750a65ee9cbf8db72f676872c",
+    "configuration":  "Development",
+    "engineVersion":  "5.8.4-58902052",
+    "executable":  "Catnight/Binaries/Win64/Catnight.exe",
+    "executableSha256":  "9e5e89782a73fbd8a646ff18763760a3803ffa5925ca7304af05241443c2504d",
+    "containers":  [
+                       {
+                           "sha256":  "adc059e5dbdd08f3e81b60bb54f01407f7e37ee815865e814ede40abbb08ec91",
+                           "path":  "Catnight/Content/Paks/Catnight-Windows.pak"
+                       },
+                       {
+                           "sha256":  "4612e3b7e4caf614326c0eae6b6e700c8068bc666c82911226f9602f3815117a",
+                           "path":  "Catnight/Content/Paks/Catnight-Windows.ucas"
+                       },
+                       {
+                           "sha256":  "0b17dbbfb53d57de520b431d1823a5d13262dccb4780bf4150a912e906f048ab",
+                           "path":  "Catnight/Content/Paks/Catnight-Windows.utoc"
+                       },
+                       {
+                           "sha256":  "0e833273fd0e202267ac6248635495f0e255267cb9490691434f793372e31bbc",
+                           "path":  "Catnight/Content/Paks/global.ucas"
+                       },
+                       {
+                           "sha256":  "fee34eaa29d801f8273caae1acf71257c4fe55087006139fab2c49693e290b38",
+                           "path":  "Catnight/Content/Paks/global.utoc"
+                       }
+                   ]
+}

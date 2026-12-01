@@ -20,9 +20,14 @@
 #include "UnrealClient.h"
 #include "Hero/HeroPawn.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Hero/HeroYard.h"
 #include "Island/IslandWorld.h"
 #include "Island/IslandMinimap.h"
+#include "Ui/SDiceResult.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Text/STextBlock.h"
@@ -37,6 +42,7 @@ ACatnightGameMode::ACatnightGameMode()
 void ACatnightGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+    if(GEngine) { GEngine->bEnableOnScreenDebugMessages=false; GEngine->bEnableOnScreenDebugMessagesDisplay=false; }
 	UCatnightMatchSubsystem* Subsystem = GetGameInstance()->GetSubsystem<UCatnightMatchSubsystem>();
 	TSharedRef<FCatnightMatch> Match = Subsystem->Match();
 	const TCHAR* Cmd = FCommandLine::Get();
@@ -142,7 +148,10 @@ void ACatnightGameMode::BeginPlay()
 		if (HeroReview == TEXT("return"))
 			if (auto* Viewport = GetWorld()->GetGameViewport()) Viewport->bDisableWorldRendering = true;
 		EnterHeroYard();
-		if (Hero) Hero->ReviewMode = HeroReview;
+		if (Hero) {
+            Hero->ReviewMode = HeroReview;
+            if(HeroReview==TEXT("slope")) Hero->SetActorLocation(HeroYard->GetActorLocation()+FVector(900,1000,98));
+        }
 		if (HeroReview == TEXT("return"))
 		{
 			const double Ready = FPlatformTime::Seconds() + 1.0;
@@ -197,6 +206,7 @@ void ACatnightGameMode::BeginPlay()
 		if (!Match->HasGame()) { FCatnightMatchSetup Demo; Demo.Seed = TEXT("island-rework"); Match->Start(Demo); }
 		EnterIsland();
 		if (Hero && IslandReview == TEXT("movement")) Hero->ReviewMode = TEXT("island-test");
+        if(Hero && IslandReview==TEXT("coast-movement")) Hero->ReviewMode=TEXT("coast-test");
 		if (Island && Hero && IslandReview.IsNumeric())
 		{
 			const int32 H = FMath::Clamp(FCString::Atoi(*IslandReview), 0, 18);
@@ -232,6 +242,62 @@ void ACatnightGameMode::BeginPlay()
 		}
 	}
 
+
+    FString HorseView;
+    if(Hero && FParse::Param(Cmd,TEXT("CatnightNoSave")) && FParse::Value(Cmd,TEXT("CatnightHorseView="),HorseView)) {
+        // Use the parked transform and refreshed sockets, rather than the spawn pose.
+        const double Ready=FPlatformTime::Seconds()+1;
+        ReviewHandle=FTSTicker::GetCoreTicker().AddTicker(TEXT("HorseArtCamera"),.1f,[this,HorseView,Ready,Frames=0](float) mutable {
+        if(++Frames<5 || FPlatformTime::Seconds()<Ready) return true;
+        if(!Hero) return false;
+        const FVector Base=Hero->Horse->GetComponentLocation();
+        const FVector Forward=(Hero->Horse->GetSocketLocation(TEXT("Forward"))-Hero->Horse->GetSocketLocation(TEXT("Body"))).GetSafeNormal2D();
+        const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
+        const FVector Position=HorseView==TEXT("portrait")?Base+Forward*360-Right*170+FVector(0,0,200):Base-Right*520+FVector(0,0,140);
+        const FVector Target=HorseView==TEXT("portrait")?Hero->Horse->GetSocketLocation(TEXT("Head"))+Forward*30-FVector(0,0,15):Base+FVector(0,0,110);
+        auto* Fixed=GetWorld()->SpawnActor<ACameraActor>(Position,(Target-Position).Rotation());
+        Fixed->GetCameraComponent()->PostProcessSettings=Hero->Camera->PostProcessSettings;
+        Fixed->GetCameraComponent()->PostProcessBlendWeight=1;Fixed->GetCameraComponent()->SetFieldOfView(HorseView==TEXT("portrait")?42:52);
+        if(auto* PC=GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(Fixed);
+        UE_LOG(LogTemp,Display,TEXT("HORSE FIXED VIEW %s"),*HorseView);
+        return false;
+        });
+    }
+    FString CoastView;
+    if(Island && Hero && FParse::Param(Cmd,TEXT("CatnightNoSave")) && FParse::Value(Cmd,TEXT("CatnightCoastView="),CoastView)) {
+        const FVector2D Local=CoastView==TEXT("shore")?FVector2D(-4300,-5700):CoastView==TEXT("lookout")?Island->CoastHillLocal:FVector2D(-1200,0);
+        FVector Position=Island->CoastalPoint(Local,200);
+        // The review camera is above the landing, not relative to the submerged sea bed.
+        if(CoastView==TEXT("shore")) Position.Z=Island->GetActorLocation().Z+420;
+        FVector Target=Island->CoastalPoint(CoastView==TEXT("lookout")?FVector2D(0,0):FVector2D(0,1800),160);
+        if(CoastView==TEXT("room")) {
+            TArray<UStaticMeshComponent*> Models;Island->GetComponents(Models);
+            for(const auto* Model:Models) if(Model->ComponentTags.Contains(TEXT("CoastalCottage"))) {
+                Position=Model->GetComponentLocation()+Model->GetForwardVector()*190+FVector(0,0,175);
+                Target=Model->GetComponentLocation()-Model->GetForwardVector()*170+FVector(0,0,155);break;
+            }
+        }
+        auto* Fixed=GetWorld()->SpawnActor<ACameraActor>(Position,(Target-Position).Rotation());
+        Fixed->GetCameraComponent()->PostProcessSettings=Hero->Camera->PostProcessSettings;
+        Fixed->GetCameraComponent()->PostProcessBlendWeight=1;Fixed->GetCameraComponent()->SetFieldOfView(76);
+        if(auto* PC=GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(Fixed);
+        UE_LOG(LogTemp,Display,TEXT("COAST FIXED VIEW %s"),*CoastView);
+    }
+
+    // Fixed review views are opt-in, cannot write a save, and use the player camera's exposure.
+    FString ReviewView;
+    if(Island && Hero && FParse::Param(Cmd,TEXT("CatnightNoSave")) && FParse::Value(Cmd,TEXT("CatnightView="),ReviewView,false)) {
+        TArray<FString> Values;ReviewView.ParseIntoArray(Values,TEXT(","));
+        if(Values.Num()==5) {
+            auto* Fixed=GetWorld()->SpawnActor<ACameraActor>(Island->GetActorLocation()+FVector(FCString::Atof(*Values[0]),FCString::Atof(*Values[1]),FCString::Atof(*Values[2])),FRotator(FCString::Atof(*Values[3]),FCString::Atof(*Values[4]),0));
+            Fixed->GetCameraComponent()->PostProcessSettings=Hero->Camera->PostProcessSettings;
+            Fixed->GetCameraComponent()->PostProcessBlendWeight=Hero->Camera->PostProcessBlendWeight;
+            Fixed->GetCameraComponent()->SetFieldOfView(76.f);
+            if(auto* PC=GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(Fixed);
+            UE_LOG(LogTemp,Display,TEXT("CATNIGHT FIXED VIEW %s"),*ReviewView);
+        }
+    }
+
 	FString Shot;
 	if (FParse::Value(Cmd, TEXT("CatnightShot="), Shot))
 	{
@@ -239,14 +305,20 @@ void ACatnightGameMode::BeginPlay()
 		FParse::Value(Cmd, TEXT("CatnightShotAfter="), After);
 		const bool bOnWin = FParse::Param(Cmd, TEXT("CatnightShotOnWin"));
 		const double CaptureStart = FPlatformTime::Seconds();
-		double Requested = 0;
-		ShotHandle = FTSTicker::GetCoreTicker().AddTicker(TEXT("CatnightShot"), 0.1f, [Shot, Match, bOnWin, CaptureStart, After, bReview, ReviewAt, Requested](float) mutable
+		double Requested = 0, VictoryAt = 0;
+		ShotHandle = FTSTicker::GetCoreTicker().AddTicker(TEXT("CatnightShot"), 0.1f, [Shot, Match, bOnWin, CaptureStart, After, bReview, ReviewAt, Requested, VictoryAt](float) mutable
 		{
 			const double Now = FPlatformTime::Seconds();
 			if (Requested == 0)
 			{
 				if (bReview && *ReviewAt == 0.0) return true;
-				if (Now < (bReview ? *ReviewAt : CaptureStart) + FMath::Max(0.f, After) || (bOnWin && !Match->IsEnded())) return true;
+				// A win rebuilds the Slate hierarchy. Let that view settle from the event, not startup.
+                if (bOnWin) {
+                    if (!Match->IsEnded()) return true;
+                    if (VictoryAt == 0) VictoryAt = Now;
+                }
+                const double ReadyAt = bReview ? *ReviewAt : (bOnWin ? VictoryAt : CaptureStart);
+                if (Now < ReadyAt + FMath::Max(0.f, After)) return true;
 				if (bOnWin) UE_LOG(LogTemp, Display, TEXT("CATNIGHT CAPTURE victory after %d actions"), Match->ActionCount());
 				FScreenshotRequest::RequestScreenshot(Shot, true, false);
 				Requested = Now;
@@ -294,7 +366,7 @@ void ACatnightGameMode::EnterWalk(bool bIsland)
 		Start = Island->EntryPoint();
 	}
 	else HeroYard = GetWorld()->SpawnActor<ACatnightHeroYard>(Origin, FRotator::ZeroRotator);
-	Hero = GetWorld()->SpawnActor<ACatnightHero>(Start, FRotator::ZeroRotator);
+	Hero = GetWorld()->SpawnActor<ACatnightHero>(Start, FRotator(0,Island?Island->EntryYaw():0,0));
 	if (Island)
 	{
 		Hero->ExplorationIsland = Island;
@@ -307,7 +379,7 @@ void ACatnightGameMode::EnterWalk(bool bIsland)
 		PC->bShowMouseCursor = false;
 		PC->PlayerCameraManager->ViewPitchMin = -65;
 		PC->PlayerCameraManager->ViewPitchMax = 35;
-		float Angle = 0;
+		float Angle = Island ? Island->EntryYaw() : 0;
 		FParse::Value(FCommandLine::Get(), TEXT("CatnightHeroAngle="), Angle);
 		PC->SetControlRotation(FRotator(-12, Angle, 0));
 		PC->SetInputMode(FInputModeGameOnly());
@@ -319,11 +391,7 @@ void ACatnightGameMode::EnterWalk(bool bIsland)
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(24)
 		[
-			HallKit::Paper(SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[HallKit::Ink(bIsland ? TEXT("Explore the island") : TEXT("Knight & riding yard"), 23)]
-				+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Hall::Body(18)).ColorAndOpacity(Hall::Color::MapInk)
-					.Text_Lambda([Weak = TWeakObjectPtr<ACatnightHero>(Hero)] { return FText::FromString(Weak.IsValid() ? Weak->Status() : FString()); })]
-				+ SVerticalBox::Slot().AutoHeight()[HallKit::Ink(TEXT("Mouse / right stick: look / Wheel: camera distance / Esc: hall"), 17)], HallKit::EPaper::Vellum)
+            HallKit::Paper(SNew(SDiceResult).Match(GetGameInstance()->GetSubsystem<UCatnightMatchSubsystem>()->Match()),HallKit::EPaper::Vellum,FMargin(16,12))
 		];
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(HeroHud.ToSharedRef(), 20);
 }

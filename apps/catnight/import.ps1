@@ -25,3 +25,5 @@ if ($code -ne 0) { throw "Unreal import failed ($code), see $log" }
 # Native characters use a separate skeletal FBX pipeline; the board import never joins their rigs.
 & "$PSScriptRoot/import-heroes.ps1" -Engine $Engine -Blender $Blender
 & "$PSScriptRoot/import-island.ps1" -Engine $Engine -Blender $Blender
+
+& "$PSScriptRoot/import-coast.ps1" -Engine $Engine -Blender $Blender

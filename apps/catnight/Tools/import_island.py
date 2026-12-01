@@ -42,28 +42,19 @@ ground=unreal.load_asset(root+'/M_Ground')
 if not ground: ground=tools.create_asset('M_Ground',root,unreal.Material,unreal.MaterialFactoryNew())
 mel.delete_all_material_expressions(ground)
 vc=mel.create_material_expression(ground,unreal.MaterialExpressionVertexColor,-500,0)
-# The same turf texture twice: tufts and mottling every 7 m, broad patches every 64 m
-# (a shorter repeat shows as diagonal bands from a distance).
-fine_uv=mel.create_material_expression(ground,unreal.MaterialExpressionTextureCoordinate,-1100,200)
-fine_uv.set_editor_property('u_tiling',1.0); fine_uv.set_editor_property('v_tiling',1.0)
-broad_uv=mel.create_material_expression(ground,unreal.MaterialExpressionTextureCoordinate,-1100,400)
-broad_uv.set_editor_property('u_tiling',.11); broad_uv.set_editor_property('v_tiling',.11)
-tex=mel.create_material_expression(ground,unreal.MaterialExpressionTextureSample,-850,200)
+# Keep texture contrast quiet; the vertex field already supplies broad, non-repeating color.
+# Strong repeated mottling read as a diagonal quilt across the island.
+fine_uv=mel.create_material_expression(ground,unreal.MaterialExpressionTextureCoordinate,-900,200)
+fine_uv.set_editor_property('u_tiling',.35);fine_uv.set_editor_property('v_tiling',.35)
+tex=mel.create_material_expression(ground,unreal.MaterialExpressionTextureSample,-700,200)
 tex.texture=unreal.load_asset(root+'/T_Ground')
-broad=mel.create_material_expression(ground,unreal.MaterialExpressionTextureSample,-850,400)
-broad.texture=tex.texture
-assert mel.connect_material_expressions(fine_uv,'',tex,'UVs'), 'Ground fine UVs are not connected'
-assert mel.connect_material_expressions(broad_uv,'',broad,'UVs'), 'Ground broad UVs are not connected'
-both=mel.create_material_expression(ground,unreal.MaterialExpressionMultiply,-600,300)
-assert mel.connect_material_expressions(tex,'RGB',both,'A'), 'Ground detail is not connected'
-assert mel.connect_material_expressions(broad,'R',both,'B'), 'Ground mottling is not connected'
-# Two samples averaging about 0.93 each: lift back to the painted vertex colour's brightness.
-lift=mel.create_material_expression(ground,unreal.MaterialExpressionMultiply,-400,300)
-lift.set_editor_property('const_b',1.16)
-assert mel.connect_material_expressions(both,'',lift,'A'), 'Ground lift is not connected'
+assert mel.connect_material_expressions(fine_uv,'',tex,'UVs')
+detail=mel.create_material_expression(ground,unreal.MaterialExpressionLinearInterpolate,-450,200)
+detail.set_editor_property('const_a',1.0);detail.set_editor_property('const_alpha',.18)
+assert mel.connect_material_expressions(tex,'RGB',detail,'B')
 mult=mel.create_material_expression(ground,unreal.MaterialExpressionMultiply,-200,0)
-assert mel.connect_material_expressions(vc,'',mult,'A'), 'Ground vertex colours are not connected'
-assert mel.connect_material_expressions(lift,'',mult,'B'), 'Ground detail is not connected'
+assert mel.connect_material_expressions(vc,'',mult,'A')
+assert mel.connect_material_expressions(detail,'',mult,'B')
 assert mel.connect_material_property(mult,'',unreal.MaterialProperty.MP_BASE_COLOR)
 rough=helpers['scalar'](ground,'Roughness',.93,-200,200)
 assert mel.connect_material_property(rough,'',unreal.MaterialProperty.MP_ROUGHNESS)
@@ -100,13 +91,15 @@ foam=node(unreal.MaterialExpressionOneMinus,-800,-300); link(near,foam,'')
 colour=blend(blend(shallow,middle,mid,-600,-600),far,deep,-400,-500)
 colour=blend(colour,white,foam,-200,-400)
 assert mel.connect_material_property(colour,'',unreal.MaterialProperty.MP_BASE_COLOR)
-clear=node(unreal.MaterialExpressionConstant,-600,100,r=0.45)
-solid=node(unreal.MaterialExpressionConstant,-600,200,r=0.94)
+clear=node(unreal.MaterialExpressionConstant,-600,100,r=0.82)
+solid=node(unreal.MaterialExpressionConstant,-600,200,r=0.96)
 opacity=node(unreal.MaterialExpressionMax,-200,100); link(blend(clear,solid,mid,-400,100),opacity,'A'); link(foam,opacity,'B')
 assert mel.connect_material_property(opacity,'',unreal.MaterialProperty.MP_OPACITY)
-assert mel.connect_material_property(helpers['scalar'](sea,'Roughness',.05,-200,300),'',unreal.MaterialProperty.MP_ROUGHNESS)
-assert mel.connect_material_property(helpers['scalar'](sea,'Specular',.5,-200,400),'',unreal.MaterialProperty.MP_SPECULAR)
+assert mel.connect_material_property(helpers['scalar'](sea,'Roughness',.28,-200,300),'',unreal.MaterialProperty.MP_ROUGHNESS)
+assert mel.connect_material_property(helpers['scalar'](sea,'Specular',.35,-200,400),'',unreal.MaterialProperty.MP_SPECULAR)
+helpers['water_ripples'](sea)
 mel.recompile_material(sea); assets.save_loaded_asset(sea)
+runpy.run_path(str(project/'Tools/living_world_materials.py'),init_globals={'helpers':helpers})
 assets.save_directory(root+'/Meshes',only_if_is_dirty=False,recursive=True)
 assets.save_directory(root+'/Materials',only_if_is_dirty=False,recursive=True)
 review=root+'/Review/IslandPreview'

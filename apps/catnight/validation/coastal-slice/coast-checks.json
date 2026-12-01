@@ -1,0 +1,54 @@
+﻿{
+    "scope":  "Coastal route correctness, not final art, hoof/sole animation acceptance or rendering FPS",
+    "results":  [
+                    {
+                        "scenario":  "coastal-movement",
+                        "fixedSimulationHz":  10,
+                        "checks":  10957,
+                        "failures":  0
+                    },
+                    {
+                        "scenario":  "coastal-movement",
+                        "fixedSimulationHz":  60,
+                        "checks":  65097,
+                        "failures":  0
+                    },
+                    {
+                        "scenario":  "coastal-movement",
+                        "fixedSimulationHz":  144,
+                        "checks":  156442,
+                        "failures":  0
+                    },
+                    {
+                        "scenario":  "capture",
+                        "view":  "player",
+                        "file":  "player.png",
+                        "visualAcceptance":  "requires human review"
+                    },
+                    {
+                        "scenario":  "capture",
+                        "view":  "clearing",
+                        "file":  "clearing.png",
+                        "visualAcceptance":  "requires human review"
+                    },
+                    {
+                        "scenario":  "capture",
+                        "view":  "room",
+                        "file":  "room.png",
+                        "visualAcceptance":  "requires human review"
+                    },
+                    {
+                        "scenario":  "capture",
+                        "view":  "shore",
+                        "file":  "shore.png",
+                        "visualAcceptance":  "requires human review"
+                    },
+                    {
+                        "scenario":  "capture",
+                        "view":  "lookout",
+                        "file":  "lookout.png",
+                        "visualAcceptance":  "requires human review"
+                    }
+                ],
+    "editor":  false
+}

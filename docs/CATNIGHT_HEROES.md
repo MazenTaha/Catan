@@ -16,18 +16,19 @@ placed in the world or downloaded character packs.
 anatomical horse builders, then authors the native family:
 
 - A peaked, riveted armet with a narrow visor, layered plate, fluted breastplate, articulated
-  gauntlets, olive cloth and a long, gold-edged crimson cape. The cape has four controlled
-  segments and bounded poses for standing, crouching and riding.
-- A bay horse with a blaze, dark mane/tail, shaped hooves, fitted bridle, saddle, embroidered
-  blanket and stirrups sized to the rider. The shared horse builder accepts an optional
-  stirrup height; its browser default stays unchanged.
+  gauntlets and olive cloth. The owner's 2026-11-29 revision removes the back cape and its
+  entire bone chain. Idle and crouched idle keep both feet planted.
+- An original bay horse with a blaze, articulated forearms/gaskins, short-coat normal and
+  roughness detail, masked mane/tail cards, distinct eyes/hooves/metal, fitted bridle, saddle,
+  blanket and stirrups. The native sculpt/material helper is `assets/blender/native_horse_art.py`;
+  the shared browser horse stays separate. See [the horse rework](CATNIGHT_HORSE_REWORK.md).
 - Separate skeletal rigs, normalized skin weights (at most four influences), saddle/bit/hand
   anchors and eleven baked loops. Knight: idle, walk, run, crouch idle/walk, riding idle/walk/
   gallop. Horse: idle, walk, gallop. All actions remain editable in the Blender files.
 
-The source export contains 6,304 triangles and 22 bones for the knight, and 26,300 triangles
-and 21 bones for the horse. Source foot-contact checks measure zero vertical stance-ankle
-error for the knight's three locomotion loops and at most 1.35 cm for the horse's gallop.
+The current source export contains 5,352 triangles and 19 bones for the knight, and 76,904
+triangles and 25 bones for the horse. Source foot-contact checks measure zero vertical
+stance-ankle error for the knight's three locomotion loops and under 0.08 cm for the horse.
 These are flat-ground rig checks; terrain adaptation remains a separate gate below.
 
 Blender uses metres; Unreal imports **with scene-unit conversion enabled** for both meshes
@@ -66,25 +67,25 @@ or a stalled frame does not keep the feet running at an unrelated speed. Camera 
 after movement, independent of animated bone bobbing. Physical exposure is fixed for the
 sunlit yard so a dark wall does not wash out the character colours.
 
-| Action | Keyboard / mouse | Gamepad |
-|---|---|---|
-| Move | WASD / arrows | Left stick |
-| Look | Mouse | Right stick |
-| Sprint / gallop | Hold Shift | Hold left-stick button |
-| Crouch | Hold Ctrl or C | Hold right-stick button |
-| Mount / safe dismount | E | Top face button |
-| Camera distance | Wheel | — |
-| Return to hall | Esc | Start |
+| Action                | Keyboard / mouse | Gamepad                 |
+| --------------------- | ---------------- | ----------------------- |
+| Move                  | WASD / arrows    | Left stick              |
+| Look                  | Mouse            | Right stick             |
+| Sprint / gallop       | Hold Shift       | Hold left-stick button  |
+| Crouch                | Hold Ctrl or C   | Hold right-stick button |
+| Mount / safe dismount | E                | Top face button         |
+| Camera distance       | Wheel            | —                       |
+| Return to hall        | Esc              | Start                   |
 
-Speeds in cm/s: crouch 110, walk 240, sprint 620, horse walk 250, gallop 800. Sprint cannot
+Speeds in cm/s: crouch 85, walk 160, sprint 550, horse walk 200, gallop 700. Sprint cannot
 override crouching. Crouching uses a smaller capsule and standing is refused under a low
 ceiling. Horse head clearance adds a sweep ahead of the main riding capsule. A parked horse
 has a separate collision actor, so the knight cannot ignore it as part of its own capsule.
 Dismount checks ground support and full standing clearance before leaving the saddle.
 
 The rider follows the horse's animated saddle. Visible straps connect each bit to its
-animated gauntlet, routed outside the neck. Cloth is controlled deformation, without an
-unstable free cloth simulation. Controller and animation pose checks supplement visual review;
+animated gauntlet, routed outside the neck. The cape is absent. Controller and animation
+pose checks supplement visual review;
 they do not certify every island slope, room or multiplayer situation.
 
 ## Check
@@ -110,7 +111,7 @@ All automated runs disable saving. An isolated `-UserDir` should be used for int
 Pose captures disable motion blur for joint inspection; the player's rendering setting is
 unchanged. These simulation checks do not claim that this PC renders at 144 FPS.
 
-The completed pass is recorded in `apps/catnight/validation/heroes.json`, with four selected
+The original foundation pass is recorded in `apps/catnight/validation/heroes.json`, with four selected
 captures beside it. Five editor automation tests passed, including 248 matching golden games;
 the cooked hero assets and eleven clips passed again in the final package. The physical route
 passed 367 / 2,215 / 5,328 checks at 10 / 60 / 144 Hz respectively, with zero failures. Seven
@@ -138,3 +139,7 @@ smoothed horse/rider body alignment follows terrain normals while preserving sad
 contact. Parked horses retain their ground normal. This supplements the yard's tests with
 95 cross-biome scenarios at three simulation rates. It does not add per-leg foot IK or claim
 that all room/combat/controller acceptance is complete.
+
+## Upright locomotion revision (2026-11-27)
+
+The native loops use reach-driven pelvis/body height instead of a permanently lowered walking/running pose. Speeds are 160/550/85 cm/s on foot and 200/700 mounted. Distance-driven phases match stance stride lengths. Knight feet use ground traces plus worker-thread two-bone IK, with mounted poses excluded. Ride clips keep the reference hips anchor so saddle/rein constraints remain aligned. Short clips use full-precision recorder bone compression and disable frame stripping to keep imported loop endpoints continuous. `test-heroes.ps1` includes a rendered slope view. The later 2026-11-29 horse rework replaces the body/limb rig and removes the cape; the older foundation evidence above is historical.

@@ -12,11 +12,15 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 #include "Ui/CatnightUi.h"
 #include "Ui/HallSettings.h"
 #include "Misc/Crc.h"
+#if WITH_EDITOR
+#include "AssetCompilingManager.h"
+#endif
 
 using namespace catnight;
 namespace
@@ -122,7 +126,7 @@ void ACatnightIsland::Generate()
         for(int32 I=0;I<=12;I++) Lowest=FMath::Min(Lowest,LandField(FMath::Lerp(Vertices[Ends[0]],Vertices[Ends[1]],I/12.f),nullptr));
     }
     CoastLevel=Lowest*.8f;
-    Mounds(); Ground(); Dress(); Lighting();
+    Mounds(); PlanCoast(); Ground(); Dress(); DressCoast(); Lighting();
     UE_LOG(LogTemp,Display,TEXT("ISLAND BUILT: %d tiles, %d scenery instances, %d terrain triangles; radius %.0f cm"),Centers.Num(),SceneryInstances,TerrainTriangles,TileRadius);
 }
 float ACatnightIsland::LandField(FVector2D P,FVector2D* Gradient) const
@@ -183,7 +187,23 @@ float ACatnightIsland::FootpathDistance(FVector2D P) const
     const FVector2D W=P+FVector2D(FMath::PerlinNoise2D(P/2300.f+FVector2D(.5f,.2f)),FMath::PerlinNoise2D(P/2300.f+FVector2D(4.4f,1.9f)))*170.f;
     float D=BIG_NUMBER;
     for(const auto& T:Trails) D=FMath::Min(D,SegmentDistance(W,T.Key,T.Value));
-    return D;
+    return FMath::Min(D,CoastPathDistance(P));
+}
+float ACatnightIsland::MountainPathDistance(FVector2D P) const
+{
+    float Best=BIG_NUMBER;
+    for(const auto& M:Hills) if(M.bCrag) {
+        const FVector2D D=P-M.P; const float R=static_cast<float>(D.Size());
+        // Reserve the approach outside the mound too: a wide prop can straddle the first turn.
+        const FVector2D Entry=M.P+FVector2D(M.Radius*.95f,0).GetRotated(-855.f);
+        Best=FMath::Min(Best,static_cast<float>(FVector2D::Distance(P,Entry)));
+        if(R>M.Radius*.97f) continue;
+        if(R<M.Radius*.10f) {Best=0;continue;}
+        const float Phase=static_cast<float>(FMath::Atan2(D.Y,D.X))+R/M.Radius*5.f*PI;
+        const float Distance=2.f*R*FMath::Abs(FMath::Sin(Phase*.5f))/FMath::Sqrt(1.f+FMath::Square(R/M.Radius*5.f*PI));
+        Best=FMath::Min(Best,Distance);
+    }
+    return Best;
 }
 float ACatnightIsland::GroundHeight(FVector2D P) const
 {
@@ -202,6 +222,9 @@ float ACatnightIsland::GroundHeight(FVector2D P) const
         // Crags rise steeply to a summit; clay hills are broad, rounded swells.
         Hill+=M.Height*(M.bCrag?FMath::Square(1.f-X*X):FMath::SmoothStep(0.f,1.f,1.f-X*X))*Rough;
     }
+    const float Coastal=CoastWeight(P);
+    Hill=Hill*(1.f-Coastal*.8f)+CoastRelief(P)*Coastal;
+    for(FVector2D House:CoastHouses) Hill*=FMath::SmoothStep(650.f,1000.f,static_cast<float>(FVector2D::Distance(P,House)));
     // Hub trails and every road corridor stay level for walking, riding and building.
     const float Lane=FMath::SmoothStep(320.f,1500.f,TrailDistance(P));
     const float Land=105.f+Hill*Lane;
@@ -229,6 +252,7 @@ FVector ACatnightIsland::HexPoint(int32 H) const { const FVector2D P=Centers[H];
 FVector ACatnightIsland::VertexPoint(int32 V) const { const FVector2D P=Vertices[V]; return GetActorLocation()+FVector(P,SurfaceHeight(P)); }
 FVector ACatnightIsland::EntryPoint() const
 {
+    if(bCoastReady) return CoastalPoint(FVector2D(-1200,0),98);
     int32 H=0;
     for(int32 I=0;I<Centers.Num();I++) if(BoardData.hexes[I].terrain==Terrain::Moors) { H=I; break; }
     const FVector2D P=Centers[H]+FVector2D(-900,0);
@@ -238,6 +262,7 @@ bool ACatnightIsland::CanWalk(FVector P) const
 {
     const FVector2D Local(P-GetActorLocation());
     if(CoastDistance(Local)<650.f) return true;
+    for(const auto& Pier:CoastPiers) if(SegmentDistance(Local,Pier.Key,Pier.Value)<145.f) return true;
     for(const auto& Pier:Piers) if(SegmentDistance(Local,Pier.Key,Pier.Value)<90.f) return true;
     return false;
 }
@@ -255,14 +280,27 @@ FLinearColor ACatnightIsland::GroundColor(FVector2D P,float Height,float Steep) 
         Color+=BiomeColor(BoardData.hexes[I].terrain)*W; Sum+=W;
     }
     Color/=Sum;
+    // The first village has a deeper grass field so pale plaster and paving remain the focal values.
+    Color=FMath::Lerp(Color,CatnightUi::Srgb(112,145,64),CoastWeight(P)*.85f);
     // Broad lush and sun-dried patches, so no tile reads as one flat colour.
     Color*=1.f+.14f*Fbm(P/3400.f+FVector2D(11.f,3.f),3);
     Color=FMath::Lerp(Color,Color*FLinearColor(1.1f,.98f,.74f),FMath::Max(0.f,Fbm(P/2100.f+FVector2D(2.f,8.f),2))*.9f);
+    // Alpine grass on shoulders and summits; slate bands on the climbable faces.
+    const int32 Tile=TileAt(GetActorLocation()+FVector(P,Height));
+    if(BoardData.hexes[Tile].terrain==Terrain::Peaks && Height>220.f) {
+        const FLinearColor Slate=CatnightUi::Srgb(114,126,137)*(1.f+.10f*FMath::Sin(Height*.025f));
+        const FLinearColor Alpine=CatnightUi::Srgb(115,149,76);
+        Color=FMath::Lerp(Color,FMath::Lerp(Alpine,Slate,FMath::SmoothStep(.10f,.40f,Steep)),FMath::SmoothStep(220.f,520.f,Height)*.85f);
+    }
+    if(CoastWeight(P)>.2f && Height>500.f) {
+        const float Rock=FMath::SmoothStep(.22f,.53f,Steep)*CoastWeight(P);
+        Color=FMath::Lerp(Color,CatnightUi::Srgb(139,149,147),Rock);
+    }
     // Steep ground is bare stone; the highest crags keep a little snow.
     Color=FMath::Lerp(Color,CatnightUi::Srgb(124,119,110),FMath::SmoothStep(.5f,1.05f,Steep)*.85f);
     Color=FMath::Lerp(Color,CatnightUi::Srgb(236,238,241),FMath::SmoothStep(2600.f,3200.f,Height)*(1.f-.5f*FMath::SmoothStep(1.2f,1.9f,Steep)));
     // Only the hubs' footpaths are worn; unbuilt road corridors keep their biome colour.
-    const float Worn=(1.f-FMath::SmoothStep(60.f,190.f,FootpathDistance(P)))*(.7f+.3f*Fbm(P/650.f,2));
+    const float Worn=(1.f-FMath::SmoothStep(60.f,190.f,FMath::Min(FootpathDistance(P),MountainPathDistance(P))))*(.7f+.3f*Fbm(P/650.f,2));
     Color=FMath::Lerp(Color,CatnightUi::Srgb(163,140,102),FMath::Clamp(Worn,0.f,1.f)*.8f);
     const float Coast=CoastDistance(P);
     Color=FMath::Lerp(Color,CatnightUi::Srgb(222,204,158),FMath::SmoothStep(-650.f,150.f,Coast));
@@ -288,6 +326,28 @@ void ACatnightIsland::Ground()
         V.Add(FVector(P,Height)); SurfaceSamples.Add(Height); UV.Add(P/700.f);
         Colors.Add(GroundColor(P,Height,FMath::Sqrt(DX*DX+DY*DY)/40.f));
         Normals.Add(FVector(-DX,-DY,40).GetSafeNormal()); Tangents.Add(FProcMeshTangent(1,0,DX/40.f));
+    }
+    // Bound the actual collision triangles, not the character's walkable angle. Four directional
+    // relaxation sweeps turn the inaccessible spikes into connected, climbable mountain slopes.
+    const float Rise=Step*.48f;
+    for(int32 Pass=0;Pass<4;Pass++) {
+        for(int32 Y=0;Y<=N;Y++) for(int32 X=0;X<=N;X++) {
+            const int32 I=Y*(N+1)+X;
+            if(X>0) SurfaceSamples[I]=FMath::Min(SurfaceSamples[I],SurfaceSamples[I-1]+Rise);
+            if(Y>0) SurfaceSamples[I]=FMath::Min(SurfaceSamples[I],SurfaceSamples[I-N-1]+Rise);
+        }
+        for(int32 Y=N;Y>=0;Y--) for(int32 X=N;X>=0;X--) {
+            const int32 I=Y*(N+1)+X;
+            if(X<N) SurfaceSamples[I]=FMath::Min(SurfaceSamples[I],SurfaceSamples[I+1]+Rise);
+            if(Y<N) SurfaceSamples[I]=FMath::Min(SurfaceSamples[I],SurfaceSamples[I+N+1]+Rise);
+        }
+    }
+    for(int32 Y=0;Y<=N;Y++) for(int32 X=0;X<=N;X++) {
+        const int32 I=Y*(N+1)+X; const FVector2D P(V[I]); V[I].Z=SurfaceSamples[I];
+        const float DX=(SurfaceSamples[Y*(N+1)+FMath::Min(N,X+1)]-SurfaceSamples[Y*(N+1)+FMath::Max(0,X-1)])/((X==0 || X==N)?Step:2*Step);
+        const float DY=(SurfaceSamples[FMath::Min(N,Y+1)*(N+1)+X]-SurfaceSamples[FMath::Max(0,Y-1)*(N+1)+X])/((Y==0 || Y==N)?Step:2*Step);
+        Normals[I]=FVector(-DX,-DY,1).GetSafeNormal(); Tangents[I]=FProcMeshTangent(1,0,DX);
+        Colors[I]=GroundColor(P,SurfaceSamples[I],FMath::Sqrt(DX*DX+DY*DY));
     }
     for(int32 Y=0;Y<N;Y++) for(int32 X=0;X<N;X++) {
         const int32 A=Y*(N+1)+X,B=A+1,C=A+N+1,D=C+1;
@@ -328,9 +388,13 @@ UStaticMesh* ACatnightIsland::Asset(const FString& Family,const FString& Name)
 {
     const FString Key=Family+TEXT("/")+Name;
     if(auto* Cached=Assets.Find(Key)) return *Cached;
-    const FString Path=Family==TEXT("island")?FString::Printf(TEXT("/Game/Generated/Island/Meshes/island/StaticMeshes/%s.%s"),*Name,*Name)
+    const FString Path=Family==TEXT("coast")?FString::Printf(TEXT("/Game/Generated/Coast/SM_%s.SM_%s"),*Name,*Name):Family==TEXT("island")?FString::Printf(TEXT("/Game/Generated/Island/Meshes/island/StaticMeshes/%s.%s"),*Name,*Name)
         :FString::Printf(TEXT("/Game/Generated/Models/%s/SM_%s.SM_%s"),*Family,*Name,*Name);
-    auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path); Assets.Add(Key,Mesh);
+    auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
+#if WITH_EDITOR
+    if(Mesh && Family==TEXT("coast")) {UObject* Pending[]={Mesh};FAssetCompilingManager::Get().FinishCompilationForObjects(Pending);}
+#endif
+    Assets.Add(Key,Mesh);
     if(!Mesh) UE_LOG(LogTemp,Error,TEXT("ISLAND missing %s"),*Path);
     return Mesh;
 }
@@ -345,6 +409,15 @@ UHierarchicalInstancedStaticMeshComponent* ACatnightIsland::Group(const FString&
     if(Tint) for(int32 I=0;I<Mesh->GetStaticMaterials().Num();I++) {
         auto* Mat=UMaterialInstanceDynamic::Create(Mesh->GetMaterial(I),this);
         Mat->SetVectorParameterValue(TEXT("Color"),*Tint); Batch->SetMaterial(I,Mat);
+    }
+    if(Family==TEXT("flora")) for(int32 I=0;I<Batch->GetNumMaterials();I++) {
+        auto* Original=Batch->GetMaterial(I);
+        const bool Masked=Original && Original->GetBlendMode()==BLEND_Masked;
+        auto* Wind=LoadObject<UMaterialInterface>(nullptr,Masked?TEXT("/Game/Generated/Island/M_WindMasked"):TEXT("/Game/Generated/Island/M_WindOpaque"));
+        if(Wind) { auto* Mat=UMaterialInstanceDynamic::Create(Wind,this); Mat->CopyMaterialUniformParameters(Original);
+            const bool Woody=Name.Contains(TEXT("Oak")) || Name.Contains(TEXT("Lime")) || Name.Contains(TEXT("Shrub")) || Name==TEXT("Fir") || Name==TEXT("Spruce") || Name==TEXT("Sapling") || Name==TEXT("DryScrub");
+            Mat->SetScalarParameterValue(TEXT("LeafTransmission"),Masked?.5f:Woody?0.f:.45f);
+            Mat->SetScalarParameterValue(TEXT("WindStrength"),FHallSettings::Get().bReduceMotion?0.f:Name.StartsWith(TEXT("Wheat"))?7.f:5.f); Batch->SetMaterial(I,Mat); }
     }
     const bool Small=Family==TEXT("flora") && !Name.Contains(TEXT("Oak")) && !Name.Contains(TEXT("Lime")) && Name!=TEXT("Fir") && Name!=TEXT("Spruce") && Name!=TEXT("Sapling");
     // Crags are the island's skyline: they stay drawn across the whole island.
@@ -364,12 +437,35 @@ void ACatnightIsland::Solid(FVector2D P,float Radius,float Height)
 }
 void ACatnightIsland::Prop(const TCHAR* Family,const TCHAR* Name,FVector2D P,float Height,float Yaw,float SolidRadius,const FLinearColor* Tint)
 {
+    if(!bDressingCoast && CoastWeight(P)>.15f) return;
     auto* Batch=Group(Family,Name,Tint); if(!Batch) return;
     const FBox Bounds=Batch->GetStaticMesh()->GetBoundingBox();
     const float S=Height/FMath::Max(1.f,static_cast<float>(Bounds.GetSize().Z));
     if (FCString::Strcmp(Family,TEXT("rocks"))==0 && SolidRadius>0) {
         SolidRadius=FMath::Max(SolidRadius,static_cast<float>(FVector2D(Bounds.GetSize()).Size())*S*.5f);
         if(Reserved(P,SolidRadius)) return;
+    }
+    // Compare solid footprints with the actual switchback polyline. The fast painted-path
+    // distance is approximate near a mound's outer turn and cannot decide collision clearance.
+    auto BlocksSummit=[&](FVector2D Q) {
+        for(const auto& M:Hills) if(M.bCrag && FVector2D::Distance(Q,M.P)<M.Radius+SolidRadius+300.f) {
+            FVector2D Last=M.P+FVector2D(M.Radius*.95f,0).GetRotated(-855.f);
+            for(int32 I=1;I<=160;I++) {
+                const float Radius=M.Radius*FMath::Lerp(.95f,.08f,I/160.f);
+                const FVector2D Next=M.P+FVector2D(Radius,0).GetRotated(-Radius/M.Radius*900.f);
+                if(SegmentDistance(Q,Last,Next)<SolidRadius+240.f) return true;
+                Last=Next;
+            }
+        }
+        return false;
+    };
+    if(SolidRadius>0 && BlocksSummit(P)) {
+        const FVector2D Original=P; bool Found=false;
+        for(int32 Ring=1;Ring<=5 && !Found;Ring++) for(int32 Direction=0;Direction<8;Direction++) {
+            const FVector2D Candidate=Original+FVector2D(Ring*300.f,0).GetRotated(Direction*45.f);
+            if(!Reserved(Candidate,SolidRadius) && !BlocksSummit(Candidate) && Slope(Candidate)<.35f) { P=Candidate;Found=true;break; }
+        }
+        if(!Found) return;
     }
     // On a slope the downhill side of the base would float: sink it by the drop across its footprint.
     const float Sink=FMath::Min(90.f,Slope(P)*static_cast<float>(FVector2D(Bounds.GetSize()).Size())*S*.5f);
@@ -383,7 +479,7 @@ void ACatnightIsland::Prop(const TCHAR* Family,const TCHAR* Name,FVector2D P,flo
         Wall->SetCollisionProfileName(TEXT("BlockAll")); Wall->RegisterComponent(); Parts.Add(Wall);
         Wall->SetVisibility(false);
         Obstacles.Add({P,static_cast<float>(FVector2D(Bounds.GetSize()).Size())*S*.5f});
-    } else if(SolidRadius>0) Solid(P,SolidRadius,Height);
+    } else if(SolidRadius>0) { Solid(P,SolidRadius,Height);Parts.Last()->ComponentTags.Add(FName(Name)); }
 }
 void ACatnightIsland::Embed(const TCHAR* Family,const TCHAR* Name,FVector2D P,float Height,float Yaw,float Sink,float SolidRadius)
 {
@@ -407,10 +503,12 @@ void ACatnightIsland::Flock(FVector2D Centre,int32 Count,FRandomStream& Rand)
 }
 bool ACatnightIsland::Bare(FVector2D P) const
 {
+    if(CoastPathDistance(P)<180.f) return true;
+    for(FVector2D House:CoastHouses) if(FVector2D::Distance(P,House)<750.f) return true;
     // Ground cover has no collision, so it may grow anywhere except where it would poke through
     // something: worn footpaths, building sites, the flush road surfaces and the beach.
-    if(CoastDistance(P)>-450.f || FootpathDistance(P)<150.f) return true;
-    for(FVector2D V:Vertices) if(FVector2D::DistSquared(P,V)<FMath::Square(520.f)) return true;
+    if(CoastDistance(P)>-450.f || FootpathDistance(P)<150.f || MountainPathDistance(P)<180.f) return true;
+    for(FVector2D V:Vertices) if(FVector2D::DistSquared(P,V)<FMath::Square(750.f)) return true;
     for(const auto& E:GetTopology().edgeVertices) if(SegmentDistance(P,Vertices[E[0]],Vertices[E[1]])<130.f) return true;
     return false;
 }
@@ -456,7 +554,9 @@ void ACatnightIsland::Cover(int32 H)
 }
 bool ACatnightIsland::Reserved(FVector2D P,float Radius) const
 {
-    if(CoastDistance(P)>-700.f || TrailDistance(P)<340.f+Radius) return true;
+    if(!bDressingCoast && CoastWeight(P)>.15f) return true;
+    if(CoastPathDistance(P)<200.f+Radius) return true;
+    if(CoastDistance(P)>-700.f || TrailDistance(P)<340.f+Radius || MountainPathDistance(P)<240.f+Radius) return true;
     for(FVector2D V:Vertices) if(FVector2D::Distance(P,V)<900.f+Radius) return true;
     for(FVector2D C:Centers) if(FVector2D::Distance(P,C)<(Radius>30.f?1600.f:450.f)+Radius) return true;
     for(const auto& O:Obstacles) if(FVector2D::Distance(P,O.P)<O.Radius+Radius+100.f) return true;
@@ -533,19 +633,24 @@ void ACatnightIsland::Dress()
         Cover(H);
         if(T==Terrain::Moors) for(int32 F=0;F<3;F++) Flock(C+FVector2D(TileRadius*.42f,0).GetRotated(F*120.f+H*17.f),8,Rand);
     }
-    // Each crag mound is crowned with rock: a tall face on top and shoulders down its flanks.
+    // The terrain itself is the mountain and its collision surface. Small embedded outcrops
+    // add detail away from the summit trails without covering them with non-colliding giant rocks.
     for(const auto& M:Hills) {
         const float Yaw=FMath::Fmod(M.P.X*.37f+M.P.Y*.11f,360.f);
-        if(M.bCrag) {
-            Embed(TEXT("rocks"),M.Height>3000.f?TEXT("CragA"):TEXT("CragB"),M.P,M.Height*.55f,Yaw,M.Height*.2f);
-            for(int32 K=0;K<3;K++) {
-                const FVector2D Q=M.P+FVector2D(M.Radius*.48f,0).GetRotated(Yaw+K*120.f);
-                Embed(TEXT("rocks"),K%2?TEXT("CragC"):TEXT("CragB"),Q,M.Height*.3f,Yaw+K*77.f,M.Height*.1f);
-            }
-        } else {
-            const FVector2D Shoulder=M.P+FVector2D(M.Radius*.35f,0).GetRotated(Yaw);
-            Embed(TEXT("rocks"),M.Height>700.f?TEXT("ClayA"):TEXT("ClayB"),Shoulder,280.f+M.Height*.2f,Yaw,60.f,M.Radius*.12f);
+        for(int32 K=0;K<4;K++) {
+            const FVector2D Q=M.P+FVector2D(M.Radius*.64f,0).GetRotated(Yaw+K*90.f);
+            if(Reserved(Q,80.f)) continue;
+            Embed(TEXT("rocks"),M.bCrag?TEXT("BoulderB"):TEXT("ClayB"),Q,M.bCrag?180.f:140.f,Yaw,45.f);
         }
+    }
+    for(const auto& M:Hills) if(M.bCrag) {
+        // Broken original stone outcrops flank the climb, while the actual route stays open.
+        for(int32 K=0;K<10;K++) {
+            const FVector2D Q=M.P+FVector2D(M.Radius*(.38f+.05f*(K%7)),0).GetRotated(K*137.5f+M.P.X*.01f);
+            Prop(TEXT("rocks"),K%2?TEXT("BoulderA"):TEXT("BoulderC"),Q,220.f+(K%3)*70.f,K*61.f,110.f);
+        }
+        const FVector2D Entry=M.P+FVector2D(M.Radius*.95f,0).GetRotated(-855.f);
+        Prop(TEXT("island"),TEXT("Waystone"),Entry+FVector2D(110,110),170,45);
     }
     // A welcoming hamlet off the central trail, at real cottage/horse scale.
     Prop(TEXT("island"),TEXT("Well"),Plaza+FVector2D(2600,-1800),300,0,100);
@@ -600,8 +705,8 @@ void ACatnightIsland::Lighting()
     PP.bOverride_AutoExposureBias=true; PP.AutoExposureBias=0;
     Exposure->RegisterComponent(); Parts.Add(Exposure);
     auto* Sun=NewObject<UDirectionalLightComponent>(this); Sun->SetupAttachment(RootComponent);
-    Sun->SetMobility(EComponentMobility::Movable); Sun->SetRelativeRotation(FRotator(-38,SunYaw,0));
-    Sun->SetIntensity(50000); Sun->SetLightColor(FLinearColor(1,.94f,.84f)); Sun->LightSourceAngle=1.5f;
+    Sun->SetMobility(EComponentMobility::Movable); Sun->SetRelativeRotation(FRotator(-32,SunYaw,0));
+    Sun->SetIntensity(56000); Sun->SetLightColor(FLinearColor(1,.91f,.76f)); Sun->LightSourceAngle=1.5f;
     Sun->SetForwardShadingPriority(1);
     Sun->DynamicShadowDistanceMovableLight=18000; Sun->bAtmosphereSunLight=true; Sun->RegisterComponent(); Parts.Add(Sun);
     auto* Sky=NewObject<USkyLightComponent>(this); Sky->SetupAttachment(RootComponent);
@@ -610,9 +715,17 @@ void ACatnightIsland::Lighting()
     // A weak, shadowless sky fill keeps painted characters readable under the forest canopy.
     auto* Fill=NewObject<UDirectionalLightComponent>(this); Fill->SetupAttachment(RootComponent);
     Fill->SetMobility(EComponentMobility::Movable); Fill->SetRelativeRotation(FRotator(-24,SunYaw+180,0));
-    Fill->SetIntensity(4500); Fill->SetLightColor(FLinearColor(.65f,.79f,1)); Fill->SetCastShadows(false);
+    Fill->SetIntensity(6000); Fill->SetLightColor(FLinearColor(.65f,.79f,1)); Fill->SetCastShadows(false);
     Fill->RegisterComponent(); Parts.Add(Fill);
     auto* Air=NewObject<USkyAtmosphereComponent>(this); Air->SetupAttachment(RootComponent); Air->RegisterComponent(); Parts.Add(Air);
+    if(auto* SkyMat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Island/M_LivingSky"))) {
+        auto* Dome=NewObject<UStaticMeshComponent>(this); Dome->SetupAttachment(Terrain); Dome->bUseAttachParentBound=true;
+        Terrain->SetBoundsScale(1.4f);
+        Dome->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+        Dome->SetRelativeScale3D(FVector(12000)); Dome->SetMaterial(0,SkyMat);
+        Dome->SetCastShadow(false); Dome->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Dome->RegisterComponent(); Parts.Add(Dome);
+    }
     auto* Fog=NewObject<UExponentialHeightFogComponent>(this); Fog->SetupAttachment(RootComponent);
     Fog->SetFogDensity(.0045f); Fog->SetFogHeightFalloff(.2f); Fog->SetStartDistance(18000);
     Fog->SetFogInscatteringColor(FLinearColor(.60f,.73f,.84f)); Fog->RegisterComponent(); Parts.Add(Fog);
@@ -639,7 +752,7 @@ void ACatnightIsland::RefreshBuildings()
     for(int32 V:State.buildings.order) {
         const auto& B=*State.buildings.Find(V);
         const bool City=B.kind==BuildingKind::Citadel;
-        auto* Model=Asset(TEXT("village"),City?TEXT("Hall"):TEXT("Cottage")); if(!Model) continue;
+        auto* Model=City?Asset(TEXT("village"),TEXT("Hall")):Asset(TEXT("coast"),TEXT("CoastalCottage")); if(!Model) continue;
         const float Height=City?1050.f:650.f;
         const FBox Bounds=Model->GetBoundingBox(); const float Scale=Height/FMath::Max(1.f,static_cast<float>(Bounds.GetSize().Z));
         auto* Mesh=NewObject<UStaticMeshComponent>(this); Mesh->SetupAttachment(RootComponent); Mesh->SetStaticMesh(Model);
@@ -648,7 +761,8 @@ void ACatnightIsland::RefreshBuildings()
         for(int32 I=0;I<Model->GetStaticMaterials().Num();I++) if(Model->GetStaticMaterials()[I].MaterialSlotName.ToString().StartsWith(TEXT("Owner"))) {
             auto* Mat=UMaterialInstanceDynamic::Create(Model->GetMaterial(I),this); Mat->SetVectorParameterValue(TEXT("Color"),OwnerColor); Mesh->SetMaterial(I,Mat);
         }
-        Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); Mesh->RegisterComponent(); BuildingParts.Add(Mesh);
+        Mesh->SetCollisionProfileName(City?TEXT("NoCollision"):TEXT("BlockAll")); Mesh->RegisterComponent(); BuildingParts.Add(Mesh);
+        if(!City) continue;
         // Closed collision shells keep walls and roofs solid until the room/door migration.
         auto* Box=NewObject<UBoxComponent>(this); Box->SetupAttachment(RootComponent);
         Box->SetRelativeLocation(FVector(Vertices[V],SurfaceHeight(Vertices[V]))+Bounds.GetCenter()*Scale-FVector(0,0,Bounds.Min.Z*Scale));
@@ -676,4 +790,31 @@ bool ACatnightIsland::ValidateRoutes(FString& Report) const
     }
     Report=FString::Printf(TEXT("ISLAND ROUTES: %d samples, %d failures, %d connected tiles"),Checks,Failures,Centers.Num());
     return Checks>0 && Failures==0 && Centers.Num()==19;
+}
+
+bool ACatnightIsland::ValidateMountains(FString& Report) const
+{
+    int32 Checks=0,Failures=0,Peaks=0;
+    for(const auto& M:Hills) if(M.bCrag) {
+        Peaks++;
+        FVector2D Last=FVector2D::ZeroVector;
+        for(int32 I=0;I<=160;I++) {
+            const float R=M.Radius*FMath::Lerp(.95f,.08f,I/160.f);
+            const FVector2D P=M.P+FVector2D(R,0).GetRotated(-R/M.Radius*900.f);
+            Checks++;
+            const FVector Floor=GetActorLocation()+FVector(P,SurfaceHeight(P));
+            FHitResult Support;
+            if(!GetWorld()->LineTraceSingleByChannel(Support,Floor+FVector(0,0,400),Floor-FVector(0,0,600),ECC_Visibility)
+                || FMath::Abs(Support.ImpactPoint.Z-Floor.Z)>2.f || Support.ImpactNormal.Z<.72f) {
+                Failures++;
+                if(Failures<=12) UE_LOG(LogTemp,Warning,TEXT("Mountain support at %s delta %.2f normal %.2f component %s"),*Floor.ToString(),Support.ImpactPoint.Z-Floor.Z,Support.ImpactNormal.Z,*GetNameSafe(Support.GetComponent()));
+                if(Failures<=12 && Support.GetComponent()) UE_LOG(LogTemp,Warning,TEXT("Blocker location %s tags %s"),*Support.GetComponent()->GetComponentLocation().ToString(),*FString::JoinBy(Support.GetComponent()->ComponentTags,TEXT(","),[](FName N){return N.ToString();}));
+            }
+            if(CoastDistance(P)>0 || Slope(P)>.8f) Failures++;
+            if(I>0 && FMath::Abs(SurfaceHeight(P)-SurfaceHeight(Last))>FVector2D::Distance(P,Last)*.8f+1.f) Failures++;
+            Last=P;
+        }
+    }
+    Report=FString::Printf(TEXT("MOUNTAIN ROUTES: %d peaks, %d supported slope samples, %d failures"),Peaks,Checks,Failures);
+    return Peaks>0 && Failures==0;
 }

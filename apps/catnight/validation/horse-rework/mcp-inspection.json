@@ -1,0 +1,45 @@
+{
+  "scope": "Read-only inspection through the worktree Unreal MCP, port 8001",
+  "assets": {
+    "SK_Horse": {
+      "returnValue": [
+        "/Game/Generated/Heroes/SK_Horse_Skeleton",
+        "/Game/Generated/Heroes/MI_Horse_0",
+        "/Game/Generated/Heroes/MI_Horse_1",
+        "/Game/Generated/Heroes/MI_Horse_2",
+        "/Game/Generated/Heroes/MI_Horse_3",
+        "/Game/Generated/Heroes/MI_Horse_4",
+        "/Game/Generated/Heroes/MI_Horse_5",
+        "/Game/Generated/Heroes/MI_Horse_6"
+      ],
+      "properties": {
+        "returnValue": "{\"Materials\":[{\"materialInterface\":{\"refPath\":\"/Game/Generated/Heroes/MI_Horse_0.MI_Horse_0\"},\"materialSlotName\":\"Coat\",\"importedMaterialSlotName\":\"Coat\",\"uVChannelData\":{\"bInitialized\":true,\"bOverrideDensities\":false,\"localUVDensities\":[145.15599060058594,0,0,0]},\"overlayMaterialInterface\":\"None\"},{\"materialInterface\":{\"refPath\":\"/Game/Generated/Heroes/MI_Horse_1.MI_Horse_1\"},\"materialSlotName\":\"Hair\",\"importedMaterialSlotName\":\"Hair\",\"uVChannelData\":{\"bInitialized\":true,\"bOverrideDensities\":false,\"localUVDensities\":[9.1493911743164062,0,0,0]},\"overlayMaterialInterface\":\"None\"},{\"materialInterface\":{\"refPath\":\"/Game/Generated/Heroes/MI_Horse_2.MI_Horse_2\"},\"materialSlotName\":\"Tack\",\"importedMaterialSlotName\":\"Tack\",\"uVChannelData\":{\"bInitialized\":true,\"bOverrideDensities\":false,\"localUVDensities\":[78.930526733398438,0,0,0]},\"overlayMaterialInterface\":\"None\"},{\"materialInterface\":{\"refPath\":\"/Game/Generated/Heroes/MI_Horse_3.MI_Horse_3\"},\"materialSlotName\":\"Owner_Blanket\",\"importedMaterialSlotName\":\"Owner_Blanket\",\"uVChannelData\":{\"bInitialized\":true,\"bOverrideDensities\":false,\"localUVDensities\":[73.915153503417969,0,0,0]},\"overlayMaterialInterface\":\"None\"},{\"materialInterface\":{\"refPath\":\"/Game/Generated/Heroes/MI_Horse_4.MI_Horse_4\"},\"materialSlotName\":\"Eye\",\"importedMaterialSlotName\":\"Eye\",\"uVChannelData\":{\"bInitialized\":true,\"bOverrideDensities\":false,\"localUVDensities\":[67.680511474609375,0,0,0]},\"overlayMaterialInterface\":\"None\"},{\"materialInterface\":{\"refPath\":\"/Game/Generated/Heroes/MI_Horse_5.MI_Horse_5\"},\"materialSlotName\":\"Hoof\",\"importedMaterialSlotName\":\"Hoof\",\"uVChannelData\":{\"bInitialized\":true,\"bOverrideDensities\":false,\"localUVDensities\":[104.73527526855469,0,0,0]},\"overlayMaterialInterface\":\"None\"},{\"materialInterface\":{\"refPath\":\"/Game/Generated/Heroes/MI_Horse_6.MI_Horse_6\"},\"materialSlotName\":\"Metal\",\"importedMaterialSlotName\":\"Metal\",\"uVChannelData\":{\"bInitialized\":true,\"bOverrideDensities\":false,\"localUVDensities\":[69.748085021972656,0,0,0]},\"overlayMaterialInterface\":\"None\"}],\"Skeleton\":{\"refPath\":\"/Game/Generated/Heroes/SK_Horse_Skeleton.SK_Horse_Skeleton\"}}"
+      }
+    },
+    "SK_Knight": {
+      "returnValue": [
+        "/Game/Generated/Heroes/SK_Knight_Skeleton",
+        "/Game/Generated/Heroes/MI_Knight_0",
+        "/Game/Generated/Heroes/MI_Knight_1",
+        "/Game/Generated/Heroes/MI_Knight_2"
+      ],
+      "properties": {
+        "returnValue": "{\"Skeleton\":{\"refPath\":\"/Game/Generated/Heroes/SK_Knight_Skeleton.SK_Knight_Skeleton\"}}"
+      }
+    },
+    "M_HorseCoat": {
+      "returnValue": [
+        "/Game/Generated/Heroes/T_HorseCoatNormal",
+        "/Game/Generated/Heroes/T_HorseCoatRoughness"
+      ]
+    },
+    "M_HorseHair": {
+      "returnValue": [
+        "/Game/Generated/Heroes/T_HorseHairCoverage"
+      ],
+      "properties": {
+        "returnValue": "{\"BlendMode\":\"BLEND_Masked\",\"ShadingModel\":\"MSM_Hair\",\"TwoSided\":true}"
+      }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Catan Night
 
+Native Unreal production now follows the [Catnight quality plan](docs/CATNIGHT_QUALITY_PLAN.md): one complete, reviewed player experience before broader island expansion. The browser remains the rules reference.
+
 A moonlit take on the classic island trading game: collect Lumber, Brick, Wool, Grain and Ore, build roads, settlements and cities, and play development cards. 3–4 players: friends online with a room code, bots, or friends sharing one device. First to 10 victory points wins.
 
 > *Catan* is a registered trademark of its owners. This is a private, non-commercial fan project; the name and terms are used at the owner's request and no official artwork is used.

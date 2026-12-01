@@ -27,6 +27,13 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Island") float SunYaw = 135.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Island") int32 SceneryInstances = 0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Island") int32 TerrainTriangles = 0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Island|Coast") FVector CoastAnchorLocal = FVector::ZeroVector;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Island|Coast") float CoastYaw = 0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Island|Coast") FVector2D CoastHillLocal = FVector2D(3500,2500);
+    FVector CoastalPoint(FVector2D Local, float Lift=0) const;
+    float EntryYaw() const;
+    bool ValidateCoast(FString& Report) const;
+    TArray<FVector> CoastalWalkRoute() const;
     FVector HexPoint(int32 H) const;
     FVector VertexPoint(int32 V) const;
     FVector EntryPoint() const;
@@ -38,6 +45,8 @@ public:
     float TrailDistance(FVector2D P) const;
     /** Distance to the worn footpaths between hubs (wandering, inside the flattened lanes). */
     float FootpathDistance(FVector2D P) const;
+    float MountainPathDistance(FVector2D P) const;
+    bool ValidateMountains(FString& Report) const;
     /** Rise over run of the walkable surface, from the collision samples. */
     float Slope(FVector2D P) const;
     bool CanWalk(FVector WorldPoint) const;
@@ -52,6 +61,16 @@ private:
     void Ground();
     void Dress();
     void Lighting();
+    void PlanCoast();
+    void DressCoast();
+    FVector2D CoastPoint(FVector2D Local) const;
+    FVector2D CoastLocal(FVector2D P) const;
+    float CoastWeight(FVector2D P) const;
+    float CoastRelief(FVector2D P) const;
+    float CoastPathDistance(FVector2D P) const;
+    bool CoastClearSite(FVector2D P, float Radius) const;
+    void CoastModel(const TCHAR* Name, FVector2D P, float Yaw, bool Collision=true);
+    void CoastPath(FVector2D A, FVector2D B);
     void Harbor(FVector2D Shore, FVector2D Out);
     void RefreshBuildings();
     void ClearParts();
@@ -75,6 +94,11 @@ private:
     float CoastLevel = 0;
     TArray<TPair<FVector2D,FVector2D>> Trails;
     TArray<TPair<FVector2D,FVector2D>> Piers;
+    TArray<TPair<FVector2D,FVector2D>> CoastPiers;
+    bool bCoastReady=false, bDressingCoast=false;
+    TArray<FVector2D> CoastHouses;
+    TArray<FVector2D> CoastWalk;
+    TArray<TPair<FVector2D,FVector2D>> CoastPaths;
     TArray<FObstacle> Obstacles;
     TSharedPtr<FCatnightMatch> Match;
     FDelegateHandle ChangedHandle;

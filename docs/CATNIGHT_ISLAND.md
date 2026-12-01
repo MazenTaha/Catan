@@ -141,9 +141,16 @@ compilation before sampling the imported animation loops.
 
 ## Still open
 
-This advances phase 4; it does not complete native island parity. Houses currently have closed
-collision shells. Enterable rooms/doors, chest/combat interactions, Character/My kingdom, grazing
+This advances phase 4; it does not complete native island parity. The new coastal cottage family
+has open, furnished physical rooms; old buildings elsewhere still have closed collision shells.
+Interactive doors, chest/combat interactions, Character/My kingdom, grazing
 and animated sheep, moving mill sails, crop wind, complete minimap modes, footstep audio, per-leg
 terrain IK, physical-controller acceptance, streaming/LOD refinement and Steam multiplayer remain.
 The board's existing construction/dice/production effects stay intact; historical builds appear
 settled when entering the walk.
+
+## Summit paths and living atmosphere (2026-11-27)
+
+Mountain shapes are the rendered collision terrain, with four directional relaxation passes bounding grid edge rise to 0.48 times the grid spacing. Marked switchback paths reach the crag summits; solid scenery tests clearance against their actual polylines, including the outer approach. The `Catnight.Island` automation checks 2,415 physical floor/slope samples across 15 peaks on the review seed, alongside the original 5,453 route samples and match preservation.
+
+`Tools/living_world_materials.py`, run by the island importer, generates root-pinned foliage wind and an original drifting-cloud sky. Water has depth color, shore foam and animated ripple normals with stronger opacity and less specular glare. A warmer key, cool fill and restrained distance fog keep the original painted models readable. These are generated local assets; the package preflight requires all living-world material masters. Knight terrain foot placement is implemented; horse per-leg IK and the other uncompleted island gameplay systems remain open.

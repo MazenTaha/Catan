@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "units": "metres in Blender; centimetres in Unreal",
+  "source": "Original parametric meshes and owner-supplied concept sheets",
+  "models": {
+    "Knight": {
+      "triangles": 5352,
+      "vertices": 3766,
+      "bones": 19,
+      "materials": 5,
+      "clips": {
+        "Idle": {
+          "seconds": 2.0,
+          "frames": 121,
+          "max_stance_ankle_error_m": 0
+        },
+        "Walk": {
+          "seconds": 0.75,
+          "frames": 46,
+          "max_stance_ankle_error_m": 0.0
+        },
+        "Run": {
+          "seconds": 0.5166666666666667,
+          "frames": 32,
+          "max_stance_ankle_error_m": 0.0
+        },
+        "CrouchIdle": {
+          "seconds": 2.0,
+          "frames": 121,
+          "max_stance_ankle_error_m": 0
+        },
+        "CrouchWalk": {
+          "seconds": 1.0,
+          "frames": 61,
+          "max_stance_ankle_error_m": 0.0
+        },
+        "RideIdle": {
+          "seconds": 2.0,
+          "frames": 121,
+          "max_stance_ankle_error_m": 0
+        },
+        "RideWalk": {
+          "seconds": 1.0,
+          "frames": 61,
+          "max_stance_ankle_error_m": 0
+        },
+        "RideGallop": {
+          "seconds": 0.6,
+          "frames": 37,
+          "max_stance_ankle_error_m": 0
+        }
+      },
+      "anchors": {
+        "Hips": [
+          0.0,
+          0.0,
+          0.9
+        ],
+        "GripL": [
+          0.253,
+          -0.008,
+          0.836
+        ],
+        "GripR": [
+          -0.253,
+          -0.008,
+          0.836
+        ]
+      }
+    },
+    "Horse": {
+      "triangles": 76904,
+      "vertices": 41454,
+      "bones": 25,
+      "materials": 7,
+      "clips": {
+        "Idle": {
+          "seconds": 2.0,
+          "frames": 121,
+          "max_stance_ankle_error_m": 0
+        },
+        "Walk": {
+          "seconds": 1.0,
+          "frames": 61,
+          "max_stance_ankle_error_m": 0.000687
+        },
+        "Gallop": {
+          "seconds": 0.6,
+          "frames": 37,
+          "max_stance_ankle_error_m": 0.000785
+        }
+      },
+      "anchors": {
+        "BitL": [
+          0.0756,
+          -1.3176,
+          1.512
+        ],
+        "BitR": [
+          -0.0756,
+          -1.3176,
+          1.512
+        ],
+        "Seat": [
+          0.0,
+          0.0,
+          1.69954
+        ]
+      }
+    }
+  },
+  "references": [
+    {
+      "file": "assets/concepts/references/00-knight.png",
+      "sha256": "e1cf7148268b88c76c9a6aee61906fd8227e71ee511d533569047d06c448dabf"
+    },
+    {
+      "file": "assets/concepts/references/17-animals.png",
+      "sha256": "0b6bc6bd7464bd15812444b3714621ac91f33f8f317288ed44131e9f20ef754e"
+    },
+    {
+      "file": "assets/concepts/references/19-customization.png",
+      "sha256": "e38419e10f8d915e06fff14cc1bba6294e6c64530e0dbf0693a9de6b64ca41b1"
+    }
+  ]
+}

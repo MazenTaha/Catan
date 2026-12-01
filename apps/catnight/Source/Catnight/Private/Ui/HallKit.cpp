@@ -151,7 +151,7 @@ namespace HallKit
 			// The tail fills the outer half of an end; the words sit on the face, clear of the curl.
 			const float Side = Cap * 0.56f + 6.f;
 			auto End = [Cap](int32 Part) { return SNew(SBox).WidthOverride(Cap)[SNew(SImage).Image(RibbonPart(Part))]; };
-			return SNew(SBox).HeightOverride(H).MinDesiredWidth(MinWidth)
+			return SNew(SBox).HeightOverride(H).MinDesiredWidth(FMath::Max(MinWidth, H * 3.f))
 				[
 					SNew(SOverlay)
 					+ SOverlay::Slot()
@@ -161,7 +161,8 @@ namespace HallKit
 						+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(SBox).WidthOverride(0.f)[SNew(SImage).Image(RibbonPart(1))]]
 						+ SHorizontalBox::Slot().AutoWidth()[End(2)]
 					]
-					+ SOverlay::Slot().Padding(FMargin(Side, H * 0.08f, Side, H * 0.30f)).HAlign(HAlign_Center).VAlign(VAlign_Center)
+					// Give the fitting text an actual face area even before its scale prepass.
+                    + SOverlay::Slot().Padding(FMargin(Side, H * 0.08f, Side, H * 0.30f)).HAlign(HAlign_Fill).VAlign(VAlign_Fill)
 					[
 						FitText(Text)
 					]
@@ -746,17 +747,11 @@ namespace HallKit
 	}
 
 	void SBanner::Tick(const FGeometry& G, const double Time, const float Dt)
-	{
-		SCompoundWidget::Tick(G, Time, Dt);
-		if (!Cloth) return;
-		// A menu banner's loops hang on the rod, so it only stirs; a player banner lifts.
-		const float Goal = bEmbroidered ? (bHot() ? -5.f : 0.f) : bHot() ? -10.f : (Lit.Get(false) ? -4.f : 0.f);
-		Lift += (Goal - Lift) * FMath::Min(1.f, Dt * 10.f);
-		const float Sway = Hall::bReduceMotion ? 0.f : FMath::DegreesToRadians(0.6f * FMath::Sin(static_cast<float>(Time) * 1.3f + Seed) + 0.25f * FMath::Sin(static_cast<float>(Time) * 2.9f + Seed * 1.7f));
-		Cloth->SetRenderTransform(FSlateRenderTransform(FQuat2f(Sway), FVector2f(0, Hall::bReduceMotion ? 0.f : Lift)));
-	}
+    {
+        SCompoundWidget::Tick(G,Time,Dt);
+    }
 
-	// ------------------------------------------------------------------ scale bar
+    // ------------------------------------------------------------------ scale bar
 
 	int32 SScaleBar::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Cull, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
 	{

@@ -1,0 +1,22 @@
+{
+  "cameraLocation": {
+    "x": -35000,
+    "y": -24000,
+    "z": 1100
+  },
+  "cameraRotation": {
+    "pitch": -4.000000000000002,
+    "yaw": 36.00000000000003,
+    "roll": 0
+  },
+  "cameraFOV": 90,
+  "grid": {
+    "spacingCm": 0,
+    "extentCm": 0,
+    "height": 0
+  },
+  "labeledActors": [],
+  "warmupFrames": 16,
+  "mimeType": "image/png",
+  "note": "Stable-camera redraws; inspect shader completion and compare actual game captures separately."
+}

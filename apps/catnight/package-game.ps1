@@ -46,7 +46,7 @@ Write-Host "Artwork preflight: $modelCount meshes and 7 base materials present."
 foreach($name in @('Well','MarketStall','Waystone','Handcart','LanternPost','Flowerbed')) {
   if(-not(Test-Path -LiteralPath "$PSScriptRoot/Content/Generated/Island/Meshes/island/StaticMeshes/$name.uasset")){throw 'Island artwork missing. Run pnpm catnight:island.'}
 }
-foreach($name in @('M_Ground','M_IslandSea','M_LivingSky','M_WindOpaque','M_WindMasked')) {
+foreach($name in @('M_Ground','M_IslandSea','M_IslandCover','M_IslandCoverMasked','M_LivingSky')) {
   if(-not(Test-Path -LiteralPath "$PSScriptRoot/Content/Generated/Island/$name.uasset")){throw "Island material missing: $name. Run pnpm catnight:island."}
 }
 

@@ -28,7 +28,7 @@ the match record. Hot-seat hand-off must be acknowledged before entering.
   keeps its opaque `M_Water`.
 - Forest groves, wheat, wildflowers, sheep, farms, mills, clay works, mines, ruins, a small
   public hamlet, docks and boats use the project's original Blender artwork. Scenery batches
-  by mesh with hierarchical instancing. **Ground cover** (`Cover`) fills each tile's nearest-centre
+  by mesh with GPU-culled instancing. **Ground cover** (`Cover`) fills each tile's nearest-centre
   cell on a jittered grid: wheat 2/m², meadow 1.3/m² with flower patches, forest grass and
   shrubs, clay-hill lavender, sparse alpine grass, desert scrub. White Blender grass tufts get a
   green per biome, as in the web walk. Cover stays off footpaths, building sites, road corridors
@@ -139,6 +139,30 @@ If a separate checkout's editor is open, build this editor target with
 or connect its MCP endpoint for edits. Cold hero-asset checks wait for asynchronous asset
 compilation before sampling the imported animation loops.
 
+## Smooth walking (2026-11-27)
+
+The walk stuttered and juddered while turning, and the edge of the drawn cover travelled with the
+walker. DECISIONS #74 has the measurements; in short:
+
+- Scenery batches are plain instanced meshes (GPU culling per instance). Hierarchical ones cost
+  about 5 ms of CPU visibility work a frame for the view and each shadow cascade.
+- Plants use `M_IslandCover` / `M_IslandCoverMasked` (built by `import_island.py`): two-sided
+  foliage shading and a shrink into each plant's pivot between `FadeStart` and `FadeEnd`, set per
+  batch to 62–97 % of its cull distance. Plants do not feed distance-field lighting.
+- While the island is open the game mode turns off TSR's flicker and resurrection heuristics and
+  the translucency lighting volume and sets `r.GTSyncType 1`; leaving puts them back.
+- Entering fades up from black over 0.8 s and collects garbage under the fade.
+
+Measure with a scripted tour (walk and sprint, the view swinging 70° either way):
+
+```powershell
+UnrealEditor.exe Catnight.uproject -game -CatnightIsland=0 -CatnightIslandDrive=tour -CatnightPerf=<file.csv> -CatnightPerfSeconds=30 -CatnightTourLog=<camera.csv>
+```
+
+Add `-CatnightPerfCapped` to keep the player's frame-rate setting (vsync) and
+`-CatnightTourShots=<dir>` for twelve frames in motion from 10 s. Pause other GPU users first
+(Wallpaper Engine on the owner's PC took the GPU for seconds at a time).
+
 ## Still open
 
 This advances phase 4; it does not complete native island parity. The new coastal cottage family
@@ -153,4 +177,6 @@ settled when entering the walk.
 
 Mountain shapes are the rendered collision terrain, with four directional relaxation passes bounding grid edge rise to 0.48 times the grid spacing. Marked switchback paths reach the crag summits; solid scenery tests clearance against their actual polylines, including the outer approach. The `Catnight.Island` automation checks 2,415 physical floor/slope samples across 15 peaks on the review seed, alongside the original 5,453 route samples and match preservation.
 
-`Tools/living_world_materials.py`, run by the island importer, generates root-pinned foliage wind and an original drifting-cloud sky. Water has depth color, shore foam and animated ripple normals with stronger opacity and less specular glare. A warmer key, cool fill and restrained distance fog keep the original painted models readable. These are generated local assets; the package preflight requires all living-world material masters. Knight terrain foot placement is implemented; horse per-leg IK and the other uncompleted island gameplay systems remain open.
+`Tools/living_world_materials.py`, run by the island importer, generates root-pinned foliage wind and an original drifting-cloud sky. Water has depth color, shore foam and animated ripple normals with stronger opacity and less specular glare. A warmer key, cool fill and restrained distance fog keep the original painted models readable. These are generated local assets; the package preflight requires all living-world material masters. Knight feet and horse hooves are placed on the terrain (two-bone IK per leg; the horse's body already tilts to the smoothed slope, each hoof corrects for the ground under it). The other uncompleted island gameplay systems remain open.
+
+**Light and woods (2026-11-27).** The island's sun is low and golden (24°, warm) over a cooler, weaker sky light; haze glows warm toward the sun (directional inscattering) and stays blue away from it; a soft vignette, ambient occlusion and split toning (cool shade, warm light) replace the neutral grade. Forest tiles grow in stands chosen by broad noise: dark spruce and fir woods, oak groves with the odd giant old oak and fallen logs, and lime glades, using all seven tree models from the concept sheet instead of a fixed five-tree rotation.

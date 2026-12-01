@@ -1,4 +1,4 @@
-// The table's Hall & Chart presentation (docs/CATNIGHT_UI_PLAN.md §5–8). The rules logic, the
+﻿// The table's Hall & Chart presentation (docs/CATNIGHT_UI_PLAN.md §5–8). The rules logic, the
 // board widget and the 3D board hookup stay in STable.cpp; this file only draws.
 #include "Table/STable.h"
 #include "Ui/SDiceResult.h"

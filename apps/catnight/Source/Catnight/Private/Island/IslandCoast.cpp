@@ -119,9 +119,11 @@ void ACatnightIsland::CoastModel(const TCHAR* Name,FVector2D P,float Yaw,bool Co
     Mesh->SetRelativeLocation(FVector(P,SurfaceHeight(P)));Mesh->SetRelativeRotation(FRotator(0,Yaw,0));
     Mesh->SetCollisionProfileName(Collision?TEXT("BlockAll"):TEXT("NoCollision"));
     for(int32 I=0;I<Model->GetStaticMaterials().Num();I++) if(Model->GetStaticMaterials()[I].MaterialSlotName==TEXT("Foliage")) {
-        auto* Wind=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Island/M_WindOpaque"));
+        auto* Wind=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Island/M_IslandCover"));
         if(Wind) {auto* Leaves=UMaterialInstanceDynamic::Create(Wind,this);
             Leaves->SetScalarParameterValue(TEXT("LeafTransmission"),.5f);
+            Leaves->SetScalarParameterValue(TEXT("FadeStart"),85000.f);
+            Leaves->SetScalarParameterValue(TEXT("FadeEnd"),90000.f);
             Leaves->SetScalarParameterValue(TEXT("WindStrength"),FHallSettings::Get().bReduceMotion?0.f:2.5f);Mesh->SetMaterial(I,Leaves);}
     }
     Mesh->ComponentTags.Add(FName(Name));Mesh->RegisterComponent();Parts.Add(Mesh);SceneryInstances++;

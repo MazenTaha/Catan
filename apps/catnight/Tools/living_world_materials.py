@@ -1,4 +1,4 @@
-"""Original inexpensive wind and cloud shaders for the native island (run by import_island)."""
+"""Original inexpensive cloud sky for the native island (run by import_island)."""
 import unreal
 assets=unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 tools=unreal.AssetToolsHelpers.get_asset_tools()
@@ -15,28 +15,8 @@ def custom(mat,code,bindings):
     return e
 
 
-for name,parent in [('M_WindOpaque','M_Model'),('M_WindMasked','M_ModelMasked')]:
-    path=root+'/'+name
-    if assets.does_asset_exist(path): assets.delete_asset(path)
-    mat=tools.duplicate_asset(name,root,unreal.load_asset('/Game/Generated/Materials/'+parent))
-    assert mat, 'Wind base could not be copied'
-    # Back-lit leaves and grass transmit light instead of turning into black cutouts.
-    mat.set_editor_property('shading_model',unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
-    painted=mel.get_material_property_input_node(mat,unreal.MaterialProperty.MP_BASE_COLOR)
-    transmission=helpers['scalar'](mat,'LeafTransmission',.5,-500,1150)
-    subsurface=mel.create_material_expression(mat,unreal.MaterialExpressionMultiply,-200,1150)
-    assert mel.connect_material_expressions(painted,'',subsurface,'A')
-    assert mel.connect_material_expressions(transmission,'',subsurface,'B')
-    assert mel.connect_material_property(subsurface,'',unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
-    assert mel.connect_material_property(helpers['scalar'](mat,'LeafDensity',.6,-200,1300),'',unreal.MaterialProperty.MP_OPACITY)
-
-    world=mel.create_material_expression(mat,unreal.MaterialExpressionWorldPosition,-900,500)
-    local=mel.create_material_expression(mat,unreal.MaterialExpressionPreSkinnedPosition,-900,650)
-    time=mel.create_material_expression(mat,unreal.MaterialExpressionTime,-900,800)
-    strength=helpers['scalar'](mat,'WindStrength',5,-900,950)
-    wind=custom(mat,'float w=saturate(L.z/100.0); float a=sin(P.x*.0017+P.y*.0023+T*1.4); float b=sin(P.y*.002-T*.9); return float3(a,b*.5,0)*S*w;',{'P':world,'L':local,'T':time,'S':strength})
-    assert mel.connect_material_property(wind,'',unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
-    mel.recompile_material(mat); assets.save_loaded_asset(mat)
+# Plant wind lives in import_island's M_IslandCover / M_IslandCoverMasked, together with the
+# distance shrink and foliage shading, so every plant has one material.
 
 path=root+'/M_LivingSky'
 sky=unreal.load_asset(path)

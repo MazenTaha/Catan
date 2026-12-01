@@ -1,4 +1,4 @@
-﻿#include "Misc/AutomationTest.h"
+#include "Misc/AutomationTest.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
 #include "Engine/SkeletalMesh.h"

@@ -1,4 +1,4 @@
-﻿#include "Hero/HeroAnim.h"
+#include "Hero/HeroAnim.h"
 #include "Animation/AnimInstanceProxy.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimationPoseData.h"
@@ -23,6 +23,10 @@ namespace
         float GroundOffset[2] = {0,0}, Contact[2] = {1,1}, PelvisOffset = 0.f;
         FVector GroundNormal[2] = {FVector::UpVector,FVector::UpVector};
         FVector KneeForward = FVector::ForwardVector;
+        // The horse: each hoof's ground height relative to the ground under the body, which the
+        // pawn already tilts to the smoothed slope. Legs reach down into dips and fold over bumps.
+        bool bHooves = false;
+        float HoofOffset[4] = {0,0,0,0};
 		virtual void PreUpdate(UAnimInstance* Instance, float Dt) override
 		{
 			FAnimInstanceProxy::PreUpdate(Instance, Dt);
@@ -39,6 +43,8 @@ namespace
             auto* Mesh=Anim->GetSkelMeshComponent();
             const auto* Hero=Mesh ? Cast<ACatnightHero>(Mesh->GetOwner()) : nullptr;
             bFeet=Hero && Mesh==Hero->GetMesh() && !Hero->IsMounted() && Hero->GetCharacterMovement()->IsMovingOnGround() && State>=0 && State<=4;
+            bHooves=Hero && Anim->bHorse && Mesh!=Hero->GetMesh() && State>=0;
+            if(bHooves) { TraceHooves(Hero,Mesh,Dt); return; }
             if(!bFeet) { GroundOffset[0]=GroundOffset[1]=PelvisOffset=0.f;return; }
             KneeForward=Mesh->GetComponentTransform().InverseTransformVectorNoScale(Hero->GetActorForwardVector());
             FCollisionQueryParams Query(SCENE_QUERY_STAT(CatnightFeet),false,Hero);
@@ -57,6 +63,30 @@ namespace
             }
             const float Lower=FMath::Clamp(FMath::Min(GroundOffset[0]*Contact[0],GroundOffset[1]*Contact[1]),-35.f,0.f);
             PelvisOffset=FMath::Lerp(PelvisOffset,Lower,1.f-FMath::Exp(-10.f*Dt));
+		}
+		void TraceHooves(const ACatnightHero* Hero,const USkeletalMeshComponent* Mesh,float Dt)
+		{
+			static const TCHAR* const Hooves[4]={TEXT("PasternFL"),TEXT("PasternFR"),TEXT("PasternHL"),TEXT("PasternHR")};
+			FCollisionQueryParams Query(SCENE_QUERY_STAT(CatnightHooves),false,Hero);
+			if(Hero->ParkedCollision) Query.AddIgnoredActor(Hero->ParkedCollision);
+			const FTransform& Frame=Mesh->GetComponentTransform();
+			const FVector Up=Frame.GetUnitAxis(EAxis::Z);
+			// Heights in the mesh's own (scaled, tilted) space, so they apply directly to the pose.
+			auto Ground=[&](const FVector& At,float& Z) {
+				FHitResult Hit;
+				if(!Hero->GetWorld()->LineTraceSingleByChannel(Hit,At+Up*90.f,At-Up*140.f,ECC_Visibility,Query) || Hit.ImpactNormal.Z<.6f) return false;
+				Z=Frame.InverseTransformPosition(Hit.ImpactPoint).Z; return true;
+			};
+			float Base=0.f;
+			const bool bBase=Ground(Frame.GetLocation(),Base);
+			const float Follow=1.f-FMath::Exp(-12.f*Dt);
+			// A gallop's long flight phase reads better with lighter correction.
+			const float Weight=State==2 ? .6f : 1.f;
+			for(int32 I=0;I<4;I++) {
+				float Z=0.f;
+				const float Want=bBase && Ground(Mesh->GetSocketLocation(Hooves[I]),Z) ? FMath::Clamp(Z-Base,-30.f,30.f)*Weight : 0.f;
+				HoofOffset[I]=FMath::Lerp(HoofOffset[I],Want,Follow);
+			}
 		}
 		virtual bool Evaluate(FPoseContext& Output) override
 		{
@@ -97,6 +127,32 @@ namespace
                     FCSPose<FCompactPose>::ConvertComponentPosesToLocalPosesSafe(CS,Output.Pose);
                 }
             }
+            if(bHooves) {
+                FCSPose<FCompactPose> CS; CS.InitPose(Output.Pose);
+                const auto& Bones=Output.Pose.GetBoneContainer();
+                auto Index=[&Bones](const FString& Name){return Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(Bones.GetPoseBoneIndexForBoneName(FName(*Name))));};
+                static const TCHAR* const Legs[4]={TEXT("FL"),TEXT("FR"),TEXT("HL"),TEXT("HR")};
+                bool bChanged=false;
+                for(int32 I=0;I<4;I++) {
+                    if(FMath::Abs(HoofOffset[I])<.3f) continue;
+                    // New rigs insert a forearm/gaskin: solve that bone and the cannon as a
+                    // contiguous pair, retaining the authored shoulder/hip above it.
+                    auto Upper=Index(FString(I<2?TEXT("Forearm"):TEXT("Gaskin"))+Legs[I]);
+                    if(!Upper.IsValid()) Upper=Index(FString(TEXT("Upper"))+Legs[I]);
+                    const auto Lower=Index(FString(TEXT("Cannon"))+Legs[I]),End=Index(FString(TEXT("Pastern"))+Legs[I]);
+                    if(!Upper.IsValid() || !Lower.IsValid() || !End.IsValid()) continue;
+                    FTransform A=CS.GetComponentSpaceTransform(Upper),B=CS.GetComponentSpaceTransform(Lower),C=CS.GetComponentSpaceTransform(End);
+                    // Keep the animated bend plane (knees fold back, hocks forward).
+                    FVector Bend=B.GetLocation()-(A.GetLocation()+C.GetLocation())*.5f;
+                    if(Bend.SizeSquared()<1.f) Bend=FVector::ForwardVector;
+                    const FQuat Hoof=C.GetRotation();
+                    AnimationCore::SolveTwoBoneIK(A,B,C,B.GetLocation()+Bend.GetSafeNormal()*40.f,C.GetLocation()+FVector(0,0,HoofOffset[I]),false,1.,1.);
+                    C.SetRotation(Hoof);
+                    CS.SetComponentSpaceTransform(Upper,A);CS.SetComponentSpaceTransform(Lower,B);CS.SetComponentSpaceTransform(End,C);
+                    bChanged=true;
+                }
+                if(bChanged) FCSPose<FCompactPose>::ConvertComponentPosesToLocalPosesSafe(CS,Output.Pose);
+            }
             return true;
         }
     };
@@ -107,6 +163,7 @@ void UCatnightHeroAnim::NativeInitializeAnimation()
 	Super::NativeInitializeAnimation();
 	Clips.Reset();
 	const bool Horse = GetSkelMeshComponent() && GetSkelMeshComponent()->GetName().Contains(TEXT("Horse"));
+	bHorse = Horse;
 	const TArray<FString> Names = Horse ? TArray<FString>{TEXT("Idle"), TEXT("Walk"), TEXT("Gallop")}
 		: TArray<FString>{TEXT("Idle"), TEXT("Walk"), TEXT("Run"), TEXT("CrouchIdle"), TEXT("CrouchWalk"), TEXT("RideIdle"), TEXT("RideWalk"), TEXT("RideGallop")};
 	for (const FString& Name : Names)

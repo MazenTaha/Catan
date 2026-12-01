@@ -1,4 +1,4 @@
-#include "Ui/HallKit.h"
+﻿#include "Ui/HallKit.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Framework/Application/SlateApplication.h"

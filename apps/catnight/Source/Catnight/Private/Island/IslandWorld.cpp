@@ -6,7 +6,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
-#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -398,34 +398,52 @@ UStaticMesh* ACatnightIsland::Asset(const FString& Family,const FString& Name)
     if(!Mesh) UE_LOG(LogTemp,Error,TEXT("ISLAND missing %s"),*Path);
     return Mesh;
 }
-UHierarchicalInstancedStaticMeshComponent* ACatnightIsland::Group(const FString& Family,const FString& Name,const FLinearColor* Tint)
+UInstancedStaticMeshComponent* ACatnightIsland::Group(const FString& Family,const FString& Name,const FLinearColor* Tint)
 {
     const FString Key=Family+TEXT("/")+Name+(Tint?TEXT("#")+Tint->ToFColor(true).ToHex():FString());
     if(auto* Cached=Groups.Find(Key)) return *Cached;
     auto* Mesh=Asset(Family,Name); if(!Mesh) return nullptr;
-    auto* Batch=NewObject<UHierarchicalInstancedStaticMeshComponent>(this); Batch->SetupAttachment(RootComponent);
+    auto* Batch=NewObject<UInstancedStaticMeshComponent>(this); Batch->SetupAttachment(RootComponent);
     Batch->SetStaticMesh(Mesh); Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    // Meadow tufts are painted white in Blender and tinted where they grow, as in the web walk.
-    if(Tint) for(int32 I=0;I<Mesh->GetStaticMaterials().Num();I++) {
-        auto* Mat=UMaterialInstanceDynamic::Create(Mesh->GetMaterial(I),this);
-        Mat->SetVectorParameterValue(TEXT("Color"),*Tint); Batch->SetMaterial(I,Mat);
-    }
-    if(Family==TEXT("flora")) for(int32 I=0;I<Batch->GetNumMaterials();I++) {
-        auto* Original=Batch->GetMaterial(I);
-        const bool Masked=Original && Original->GetBlendMode()==BLEND_Masked;
-        auto* Wind=LoadObject<UMaterialInterface>(nullptr,Masked?TEXT("/Game/Generated/Island/M_WindMasked"):TEXT("/Game/Generated/Island/M_WindOpaque"));
-        if(Wind) { auto* Mat=UMaterialInstanceDynamic::Create(Wind,this); Mat->CopyMaterialUniformParameters(Original);
-            const bool Woody=Name.Contains(TEXT("Oak")) || Name.Contains(TEXT("Lime")) || Name.Contains(TEXT("Shrub")) || Name==TEXT("Fir") || Name==TEXT("Spruce") || Name==TEXT("Sapling") || Name==TEXT("DryScrub");
-            Mat->SetScalarParameterValue(TEXT("LeafTransmission"),Masked?.5f:Woody?0.f:.45f);
-            Mat->SetScalarParameterValue(TEXT("WindStrength"),FHallSettings::Get().bReduceMotion?0.f:Name.StartsWith(TEXT("Wheat"))?7.f:5.f); Batch->SetMaterial(I,Mat); }
-    }
     const bool Small=Family==TEXT("flora") && !Name.Contains(TEXT("Oak")) && !Name.Contains(TEXT("Lime")) && Name!=TEXT("Fir") && Name!=TEXT("Spruce") && Name!=TEXT("Sapling");
     // Crags are the island's skyline: they stay drawn across the whole island.
     const bool Skyline=Family==TEXT("rocks") && Name.StartsWith(TEXT("Crag"));
     // Ground cover is dense, so it stops at 70-120 m; the ground colour carries the distance.
     const bool Crop=Name.StartsWith(TEXT("Wheat"));
-    Batch->SetCullDistances(Crop?9000:Small?6500:Skyline?70000:30000,Crop?12000:Small?9000:Skyline?90000:45000);
-    Batch->SetCastShadow(!Small); Batch->RegisterComponent(); Parts.Add(Batch); Groups.Add(Key,Batch); return Batch;
+    const float CullEnd=Crop?12000.f:Small?9000.f:Skyline?90000.f:45000.f;
+    // Cover sinks into the ground over the last stretch before it is culled (M_IslandCover), so
+    // the edge thins out instead of popping. Meadow tufts are painted white in Blender and
+    // tinted where they grow, as in the web walk.
+    static const TCHAR* const CoverPaths[2]={TEXT("/Game/Generated/Island/M_IslandCover"),TEXT("/Game/Generated/Island/M_IslandCoverMasked")};
+    for(int32 I=0;I<Mesh->GetStaticMaterials().Num();I++) {
+        UMaterialInterface* Source=Mesh->GetMaterial(I);
+        if(!Source) continue;
+        const EBlendMode Blend=Source->GetBlendMode();
+        // Every plant (trees too) takes the foliage-lit cover material; rocks and buildings keep theirs.
+        UMaterialInterface* Fade=Family==TEXT("flora")&&(Blend==BLEND_Opaque||Blend==BLEND_Masked)?LoadObject<UMaterialInterface>(nullptr,CoverPaths[Blend==BLEND_Masked]):nullptr;
+        if(!Fade&&!Tint) continue;
+        auto* Mat=UMaterialInstanceDynamic::Create(Fade?Fade:Source,this);
+        if(Fade) {
+            if(auto* Own=Cast<UMaterialInstance>(Source)) Mat->CopyParameterOverrides(Own);
+            Mat->SetScalarParameterValue(TEXT("FadeStart"),CullEnd*.62f);
+            Mat->SetScalarParameterValue(TEXT("FadeEnd"),CullEnd*.97f);
+            // Leaves and blades let light through; bark and woody scrub do not. Rooted wind sways
+            // the tops (none with Reduce motion).
+            const bool Woody=Name.Contains(TEXT("Oak")) || Name.Contains(TEXT("Lime")) || Name.Contains(TEXT("Shrub")) || Name==TEXT("Fir") || Name==TEXT("Spruce") || Name==TEXT("Sapling") || Name==TEXT("DryScrub");
+            Mat->SetScalarParameterValue(TEXT("LeafTransmission"),Blend==BLEND_Masked?.6f:Woody?0.f:.6f);
+            Mat->SetScalarParameterValue(TEXT("WindStrength"),FHallSettings::Get().bReduceMotion?0.f:Crop?7.f:5.f);
+        }
+        if(Tint) Mat->SetVectorParameterValue(TEXT("Color"),*Tint);
+        Batch->SetMaterial(I,Mat);
+    }
+    // Plain instanced meshes are culled per instance on the GPU; hierarchical ones walked every
+    // cluster of 200,000 plants on the CPU for the view and each shadow cascade (5 ms a frame).
+    Batch->SetCullDistances(static_cast<int32>(CullEnd*.75f),static_cast<int32>(CullEnd));
+    // Leaf cards have no real inside: their distance fields turned bushes and trees black.
+    Batch->bAffectDistanceFieldLighting=Family!=TEXT("flora");
+    // Two stalks a square metre shadowed one another nearly black whenever the walker faced the
+    // sun; the field reads as gold without them (and the shadow pass is cheaper).
+    Batch->SetCastShadow(!Small&&!Crop); Batch->RegisterComponent(); Parts.Add(Batch); Groups.Add(Key,Batch); return Batch;
 }
 void ACatnightIsland::Solid(FVector2D P,float Radius,float Height)
 {
@@ -603,8 +621,19 @@ void ACatnightIsland::Dress()
             if(Shore>-1500.f && T!=Terrain::Waste && T!=Terrain::Peaks && Rand.FRand()<.45f) {
                 Prop(TEXT("flora"),TEXT("Reeds"),P,Rand.FRandRange(110,170),Yaw);
             } else if(T==Terrain::Witchwood) {
-                const TCHAR* Trees[]={TEXT("Oak"),TEXT("OakB"),TEXT("Lime"),TEXT("Spruce"),TEXT("Fir")};
-                if(Big) Prop(TEXT("flora"),Trees[I%5],P,Rand.FRandRange(850,1500),Yaw,45);
+                // Stands, not a shuffle: broad noise gives dark conifer woods, oak groves with the odd
+                // giant old oak, and airy lime glades, so a walk crosses distinct kinds of forest.
+                const float Stand=Fbm(P/3200.f+FVector2D(H*2.3f,5.7f),2);
+                if(Big) {
+                    const float Pick=Rand.FRand();
+                    const TCHAR* Tree=Stand>.1f?(Pick<.55f?TEXT("Spruce"):TEXT("Fir"))
+                        :Stand<-.1f?(Pick<.6f?TEXT("Oak"):Pick<.9f?TEXT("OakB"):TEXT("LimeB"))
+                        :(Pick<.45f?TEXT("Lime"):Pick<.8f?TEXT("LimeB"):TEXT("OakB"));
+                    const bool Giant=Tree[0]==TEXT('O') && Rand.FRand()<.14f;
+                    const float Height=Rand.FRandRange(850,1500)*(Giant?1.45f:Stand>.1f?1.12f:1.f);
+                    Prop(TEXT("flora"),Tree,P,Height,Yaw,Giant?65.f:45.f);
+                }
+                else if(I%17==0 && Stand<.1f) Prop(TEXT("props"),TEXT("Log"),P,Rand.FRandRange(60,90),Yaw);
                 else if(I%23==0) Prop(TEXT("props"),I%2?TEXT("StumpA"):TEXT("StumpB"),P,Rand.FRandRange(50,80),Yaw);
                 else if(I%31==0) Prop(TEXT("props"),I%2?TEXT("MushRed"):TEXT("MushBrown"),P,Rand.FRandRange(18,30),Yaw);
                 else if(I%11==0) Prop(TEXT("flora"),TEXT("Sapling"),P,Rand.FRandRange(220,380),Yaw);
@@ -703,14 +732,26 @@ void ACatnightIsland::Lighting()
     PP.bOverride_CameraShutterSpeed=true; PP.CameraShutterSpeed=125;
     PP.bOverride_DepthOfFieldFstop=true; PP.DepthOfFieldFstop=8;
     PP.bOverride_AutoExposureBias=true; PP.AutoExposureBias=0;
+    // Mood: a soft vignette, grounded contact shade, a little more colour and contrast, and
+    // split toning (cool shade, warm light) in place of the neutral, washed-out grade.
+    PP.bOverride_VignetteIntensity=true; PP.VignetteIntensity=.45f;
+    PP.bOverride_AmbientOcclusionIntensity=true; PP.AmbientOcclusionIntensity=.65f;
+    PP.bOverride_BloomIntensity=true; PP.BloomIntensity=.4f;
+    PP.bOverride_ColorSaturation=true; PP.ColorSaturation=FVector4(1,1,1,1.08f);
+    PP.bOverride_ColorContrast=true; PP.ColorContrast=FVector4(1,1,1,1.06f);
+    PP.bOverride_ColorGainShadows=true; PP.ColorGainShadows=FVector4(.97f,.99f,1.05f,1);
+    PP.bOverride_ColorGainHighlights=true; PP.ColorGainHighlights=FVector4(1.03f,1,.96f,1);
     Exposure->RegisterComponent(); Parts.Add(Exposure);
     auto* Sun=NewObject<UDirectionalLightComponent>(this); Sun->SetupAttachment(RootComponent);
-    Sun->SetMobility(EComponentMobility::Movable); Sun->SetRelativeRotation(FRotator(-32,SunYaw,0));
-    Sun->SetIntensity(56000); Sun->SetLightColor(FLinearColor(1,.91f,.76f)); Sun->LightSourceAngle=1.5f;
+    // A low golden sun: long shadows across the meadows and warm light on every trunk and roof,
+    // set against cooler sky shade (the high white sun made the island read flat and lifeless).
+    Sun->SetMobility(EComponentMobility::Movable); Sun->SetRelativeRotation(FRotator(-24,SunYaw,0));
+    Sun->SetIntensity(60000); Sun->SetLightColor(FLinearColor(1,.85f,.64f)); Sun->LightSourceAngle=1.5f;
     Sun->SetForwardShadingPriority(1);
     Sun->DynamicShadowDistanceMovableLight=18000; Sun->bAtmosphereSunLight=true; Sun->RegisterComponent(); Parts.Add(Sun);
     auto* Sky=NewObject<USkyLightComponent>(this); Sky->SetupAttachment(RootComponent);
-    Sky->SetMobility(EComponentMobility::Movable); Sky->bRealTimeCapture=true; Sky->SetIntensity(1.6f);
+    Sky->SetMobility(EComponentMobility::Movable); Sky->bRealTimeCapture=true; Sky->SetIntensity(1.3f);
+    Sky->SetLightColor(FLinearColor(.86f,.93f,1.f));
     Sky->RegisterComponent(); Parts.Add(Sky);
     // A weak, shadowless sky fill keeps painted characters readable under the forest canopy.
     auto* Fill=NewObject<UDirectionalLightComponent>(this); Fill->SetupAttachment(RootComponent);
@@ -728,12 +769,16 @@ void ACatnightIsland::Lighting()
     }
     auto* Fog=NewObject<UExponentialHeightFogComponent>(this); Fog->SetupAttachment(RootComponent);
     Fog->SetFogDensity(.0045f); Fog->SetFogHeightFalloff(.2f); Fog->SetStartDistance(18000);
-    Fog->SetFogInscatteringColor(FLinearColor(.60f,.73f,.84f)); Fog->RegisterComponent(); Parts.Add(Fog);
+    Fog->SetFogInscatteringColor(FLinearColor(.56f,.70f,.86f));
+    // Haze glows warm toward the sun and stays blue away from it: depth with a sense of time of day.
+    Fog->SetDirectionalInscatteringExponent(6.f); Fog->SetDirectionalInscatteringStartDistance(9000.f);
+    Fog->SetDirectionalInscatteringColor(FLinearColor(.95f,.62f,.32f));
+    Fog->RegisterComponent(); Parts.Add(Fog);
 }
 void ACatnightIsland::Line(FVector2D A,FVector2D B,float Width,FLinearColor Color)
 {
     if(!RoadSurface) {
-        RoadSurface=NewObject<UHierarchicalInstancedStaticMeshComponent>(this); RoadSurface->SetupAttachment(RootComponent);
+        RoadSurface=NewObject<UInstancedStaticMeshComponent>(this); RoadSurface->SetupAttachment(RootComponent);
         RoadSurface->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
         auto* Mat=UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Materials/M_Tint")),this);
         Mat->SetVectorParameterValue(TEXT("Color"),Color); Mat->SetScalarParameterValue(TEXT("Roughness"),.95f);

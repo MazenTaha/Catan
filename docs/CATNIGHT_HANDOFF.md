@@ -9,6 +9,16 @@ implemented yet. Tool-source downloads were started under `E:/GameDevTools`; ver
 completion before describing them as installed. Unity Editor, its license, a Unity project
 and working integrations still need to be established.
 
+Unity tooling progress at this checkpoint: Unity CLI 1.1.0 and Unity Hub 4.0.2 are installed,
+and the official `using-unity` skill is installed for Codex's next turn. This does not install
+the Unity Editor or apply Unity-MCP, Yarn Spinner or Mirror to a project. Editor software-term
+acceptance has been requested from the owner; do not record acceptance without their answer.
+
+After merging main's movement/lighting changes, the Unreal editor target built successfully,
+the island material import completed without errors, all seven Unreal automation groups
+passed (248/248 golden games), and `pnpm verify` passed with 133 unit tests. This is code/rule
+verification, not artistic acceptance or a fresh packaged build.
+
 The first delivered horse appearance was rejected by the owner. The later source revision
 uses measured section meshes and a voxel union, new tack, fuller hair, reduced coat sheen
 and corrected hoof soles. It is unfinished and has not been packaged or accepted visually.
@@ -264,8 +274,8 @@ controls, regeneration and the remaining island gates. DECISIONS #68 records the
 
 - The title's **Knight & riding yard** opens a 120 m local practice area. Esc returns to the
   hall; bots pause while practising. This is phase 4's character foundation, not the live island.
-- Original Blender knight: peaked armet, layered plate, articulated fingers, olive cloth and
-  a long gold-edged crimson cape on four controlled segments. Anatomical bay horse: painted
+- Original Blender knight: peaked armet, layered plate, articulated fingers, olive cloth, no
+  cape (removed 2026-11-27, DECISIONS #76). Anatomical bay horse: painted
   coat, blaze, fitted bridle/saddle/blanket/stirrups. Reference sheets 00/17/19 are hashed.
 - Two skeletal meshes, eleven loops, native pose blending, distance-driven gait phase,
   CharacterMovement collision/crouch, late swept camera, supported safe dismount, and visible

@@ -7,23 +7,31 @@ using UnityEngine.InputSystem;
 
 namespace Catnight
 {
-    public sealed class TableView : MonoBehaviour
+    public sealed partial class TableView : MonoBehaviour
     {
         public Action<JToken> Picked;
         private Transform terrainRoot, pieceRoot, targetRoot;
         private Transform presentation;
         private Camera tableCamera;
-        private Font font;
+        private Font font, numeralFont;
         private Material surfaceMaterial;
         private Mesh seaMesh, tilesMesh;
-        private readonly Dictionary<Collider, JToken> targets = new Dictionary<Collider, JToken>();
+        private readonly Dictionary<Collider, (JToken action, Renderer face)> targets =
+            new Dictionary<Collider, (JToken, Renderer)>();
+        private Collider hoveredTarget;
         private readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
-        private float yaw = 0, pitch = 48, distance = 32;
+        private float yaw = 0, pitch = 53, distance = 37;
         private const float Radius = 2.7f;
+        private const float SeaLevel = -.30f;
+        internal const float ViewLeft = .018f;
+        internal const float ViewRight = .735f;
+        internal const float ViewBottom = .155f;
+        internal const float ViewTop = .835f;
 
         public void Initialize()
         {
             font = Resources.Load<Font>("Generated/Fonts/IMFellDWPica-Regular");
+            numeralFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             surfaceMaterial = Resources.Load<Material>("TableSurface");
             if (surfaceMaterial == null) throw new InvalidOperationException("Missing TableSurface. Run Catnight > Create playable table in the Editor.");
             presentation = new GameObject("War table presentation").transform;
@@ -39,33 +47,25 @@ namespace Catnight
             tableCamera.transform.SetParent(presentation, false);
             tableCamera.tag = "MainCamera";
             tableCamera.clearFlags = CameraClearFlags.SolidColor;
-            tableCamera.backgroundColor = Palette.Oak;
+            tableCamera.backgroundColor = Palette.Hex("#10252C");
+            tableCamera.allowMSAA = true;
             tableCamera.orthographic = true;
-            tableCamera.orthographicSize = 11;
+            tableCamera.orthographicSize = BoardZoom;
             tableCamera.nearClipPlane = .1f;
             tableCamera.farClipPlane = 120;
-            tableCamera.rect = new Rect(.18f, .04f, .64f, .92f);
+            tableCamera.rect = new Rect(ViewLeft, ViewBottom, ViewRight - ViewLeft, ViewTop - ViewBottom);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Palette.Hex("#B1CDD9");
-            RenderSettings.ambientEquatorColor = Palette.Hex("#A7A998");
-            RenderSettings.ambientGroundColor = Palette.Hex("#645849");
-            var light = new GameObject("Warm afternoon", typeof(Light)).GetComponent<Light>();
+            RenderSettings.ambientSkyColor = Palette.Hex("#B8C9E0");
+            RenderSettings.ambientEquatorColor = Palette.Hex("#A39A92");
+            RenderSettings.ambientGroundColor = Palette.Hex("#6D5540");
+            var light = new GameObject("War table key light", typeof(Light)).GetComponent<Light>();
             light.transform.SetParent(presentation, false);
             light.type = LightType.Directional;
-            light.color = Palette.Hex("#FFE4B4");
-            light.intensity = 1.25f;
+            light.color = Palette.Hex("#FFEAD0");
+            light.intensity = 1.22f;
             light.shadows = LightShadows.Soft;
-            light.transform.rotation = Quaternion.Euler(48, -35, 0);
-            Shape(PrimitiveType.Cube, "Oak table", presentation, new Vector3(0, -1.3f, 0), new Vector3(35, 1.3f, 29), Palette.Hex("#493C2B"));
-            var sea = Shape(PrimitiveType.Cylinder, "Sea chart", presentation, new Vector3(0, -.46f, 0), new Vector3(30, .16f, 25), Palette.Sea);
-            sea.GetComponent<MeshFilter>().sharedMesh = seaMesh = SmoothDisc(128);
-            var waterShader = Resources.Load<Shader>("Rendering/BoardWater");
-            if (waterShader != null)
-            {
-                var water = new Material(waterShader);
-                materials.Add("Sea chart", water);
-                sea.GetComponent<Renderer>().sharedMaterial = water;
-            }
+            light.transform.rotation = Quaternion.Euler(43, -40, 0);
+            CraftTable();
             PositionCamera();
         }
 
@@ -81,8 +81,17 @@ namespace Catnight
         private void Update()
         {
             if (tableCamera == null || !tableCamera.isActiveAndEnabled || Mouse.current == null) return;
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            {
+                Highlight(null);
+                return;
+            }
             var mouse = Mouse.current;
+            if (!tableCamera.pixelRect.Contains(mouse.position.ReadValue()))
+            {
+                Highlight(null);
+                return;
+            }
             if (mouse.rightButton.isPressed)
             {
                 Vector2 delta = mouse.delta.ReadValue();
@@ -91,11 +100,10 @@ namespace Catnight
                 PositionCamera();
             }
             float scroll = mouse.scroll.ReadValue().y;
-            if (scroll != 0) tableCamera.orthographicSize = Mathf.Clamp(tableCamera.orthographicSize - scroll * .008f, 7, 14);
-            if (mouse.leftButton.wasPressedThisFrame && Physics.Raycast(tableCamera.ScreenPointToRay(mouse.position.ReadValue()), out var hit, 120))
-            {
-                if (targets.TryGetValue(hit.collider, out var action)) Picked?.Invoke(action);
-            }
+            if (scroll != 0) tableCamera.orthographicSize = Mathf.Clamp(tableCamera.orthographicSize - scroll * .008f, 7, 16);
+            Collider selected = PickTarget(mouse.position.ReadValue());
+            Highlight(selected);
+            if (selected != null && mouse.leftButton.wasPressedThisFrame) Picked?.Invoke(targets[selected].action);
         }
 
         public static Vector3 Vertex(string id, float height = .48f)
@@ -213,12 +221,12 @@ namespace Catnight
         {
             switch (terrain)
             {
-                case "witchwood": return Rgb(52, 98, 44);
-                case "ashen": return Rgb(176, 98, 62);
-                case "moors": return Rgb(118, 172, 72);
-                case "fields": return Rgb(214, 178, 82);
-                case "peaks": return Rgb(120, 124, 128);
-                default: return Rgb(222, 196, 140);
+                case "witchwood": return Rgb(61, 107, 70);
+                case "ashen": return Rgb(169, 101, 70);
+                case "moors": return Rgb(128, 159, 83);
+                case "fields": return Rgb(204, 159, 63);
+                case "peaks": return Rgb(122, 131, 147);
+                default: return Rgb(216, 185, 133);
             }
         }
 
@@ -254,53 +262,78 @@ namespace Catnight
 
         private void Tiles(JArray hexes, int seed)
         {
+            const int rimPoints = 24;
             var vertices = new List<Vector3>();
             var colors = new List<Color>();
+            var textureWeights = new List<Vector4>();
             var triangles = new List<int>();
-            void Face(Vector3 a, Vector3 b, Vector3 c, Color color)
+            void Point(Vector3 point, Color color, Vector4 weights)
             {
-                int start = vertices.Count;
-                vertices.Add(a); vertices.Add(b); vertices.Add(c);
-                var linear = color.linear; // vertex colours are not converted from sRGB like material colours
-                colors.Add(linear); colors.Add(linear); colors.Add(linear);
-                triangles.Add(start); triangles.Add(start + 1); triangles.Add(start + 2);
+                triangles.Add(vertices.Count);
+                vertices.Add(point);
+                color.a = 1;
+                colors.Add(color.linear);
+                textureWeights.Add(weights);
             }
-            void Prism(Vector3 center, Vector3[] ring, float top, float bottom, Color topColor, Color side, System.Random random, float vary)
-            {
-                var c = new Vector3(center.x, top, center.z);
-                for (int k = 0; k < ring.Length; k++)
-                {
-                    var a = new Vector3(ring[k].x, top, ring[k].z);
-                    var b = new Vector3(ring[(k + 1) % ring.Length].x, top, ring[(k + 1) % ring.Length].z);
-                    float shade = 1 + Range(random, -vary, vary);
-                    Face(c, b, a, topColor * shade);
-                    var a2 = new Vector3(a.x, bottom, a.z);
-                    var b2 = new Vector3(b.x, bottom, b.z);
-                    Face(a, b, b2, side);
-                    Face(a, b2, a2, side);
-                }
-            }
-            Color sand = Rgb(214, 192, 142), sandSide = Rgb(168, 146, 104);
+            var sand = new Vector4(0, 0, 0, 1);
+            var bedrock = new Vector4(0, 0, .72f, .28f);
             foreach (JObject hex in hexes)
             {
                 var random = new System.Random(seed + (int)hex["id"] * 7919);
+                float offset = Range(random, 0, 80);
                 var center = HexCenter((int)hex["q"], (int)hex["r"]);
                 var corners = Corners(center);
-                var shelf = new Vector3[6];
-                var slab = new Vector3[6];
-                for (int i = 0; i < 6; i++)
+                string terrain = (string)hex["terrain"];
+                Color pigment = TerrainTop(terrain);
+                Vector4 layer = terrain switch
                 {
-                    shelf[i] = center + (corners[i] - center) * 1.1f;
-                    slab[i] = center + (corners[i] - center) * .965f;
+                    "peaks" => new Vector4(.14f, 0, .86f, 0),
+                    "ashen" => new Vector4(.12f, .88f, 0, 0),
+                    "fields" => new Vector4(.29f, .42f, 0, .29f),
+                    "waste" => sand,
+                    _ => new Vector4(1, 0, 0, 0)
+                };
+                (float scale, float height, Color color, Vector4 texture)[] profile =
+                {
+                    (0, TileTop, pigment, layer), (.32f, TileTop, pigment, layer),
+                    (.65f, TileTop + .012f, pigment, layer), (.952f, TileTop - .015f, pigment * .91f, layer),
+                    (.990f, .032f, Color.Lerp(pigment, Rgb(205,171,119), .62f), sand),
+                    (.996f, -.11f, Rgb(174,143,104), bedrock), (.996f, -.48f, Rgb(115,91,70), bedrock)
+                };
+                Vector3 OnRing(int ring, int point)
+                {
+                    var band = profile[ring];
+                    int side = (point / 4) % 6;
+                    var edge = Vector3.Lerp(corners[side], corners[(side + 1) % 6], point % 4 / 4f);
+                    var position = center + (edge - center) * band.scale;
+                    position.y = band.height;
+                    return position;
                 }
-                Prism(center, shelf, TileTop - .05f * Radius, -.4f, sand, sandSide, random, .03f);
-                Color top = TerrainTop((string)hex["terrain"]);
-                Prism(center, slab, TileTop, TileTop - .06f * Radius, top, top * .6f, random, .07f);
+                void Coat(int ring, Vector3 position)
+                {
+                    var band = profile[ring];
+                    float wash = .89f + .24f * Mathf.PerlinNoise(position.x * .71f + offset, position.z * .70f + offset);
+                    if (terrain == "fields" && ring <= 3)
+                        wash *= .96f + .06f * Mathf.Sin((position.x - center.x + .34f * (position.z - center.z)) * 9);
+                    Point(position, band.color * wash, band.texture);
+                }
+                for (int ring = 0; ring < profile.Length - 1; ring++)
+                for (int i = 0; i < rimPoints; i++)
+                {
+                    var a = OnRing(ring, i);
+                    var b = OnRing(ring, i + 1);
+                    var c = OnRing(ring + 1, i + 1);
+                    var d = OnRing(ring + 1, i);
+                    Coat(ring, a); Coat(ring + 1, c); Coat(ring + 1, d);
+                    if (ring == 0) continue;
+                    Coat(ring, a); Coat(ring, b); Coat(ring + 1, c);
+                }
             }
             if (tilesMesh != null) Destroy(tilesMesh);
             var mesh = tilesMesh = new Mesh { name = "Island tiles", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(vertices);
             mesh.SetColors(colors);
+            mesh.SetUVs(1, textureWeights);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
@@ -311,6 +344,7 @@ namespace Catnight
             {
                 var shader = Shader.Find("Catnight/Coast Vertex");
                 material = shader != null ? new Material(shader) : new Material(surfaceMaterial);
+                Palette.AddGroundDetail(material);
                 materials.Add("Painted tiles", material);
             }
             item.GetComponent<MeshRenderer>().sharedMaterial = material;
@@ -346,7 +380,7 @@ namespace Catnight
             }
         }
 
-        private TextMesh Label(string value, Transform parent, Vector3 position, float size, Color color)
+        private TextMesh Label(string value, Transform parent, Vector3 position, float size, Color color, bool number = false)
         {
             var text = new GameObject("Label " + value).AddComponent<TextMesh>();
             text.transform.SetParent(parent, false);
@@ -355,25 +389,30 @@ namespace Catnight
             text.text = value;
             text.anchor = TextAnchor.MiddleCenter;
             text.alignment = TextAlignment.Center;
-            text.fontSize = 96;
-            text.characterSize = size / 9.6f;
+            text.fontSize = 72;
+            text.characterSize = size / 7.2f;
             text.color = color;
-            if (font != null) { text.font = font; text.GetComponent<Renderer>().sharedMaterial = font.material; }
+            Font type = number ? numeralFont : font;
+            if (type != null) { text.font = type; text.GetComponent<Renderer>().sharedMaterial = type.material; }
+            if (number) text.fontStyle = FontStyle.Bold;
             return text;
         }
 
         private void Token(JToken value, Vector3 center)
         {
             bool red = (int)value == 6 || (int)value == 8;
-            Color ink = red ? Rgb(168, 28, 28) : Rgb(30, 26, 22);
-            var c = center + Vector3.up * .02f * Radius;
-            Shape(PrimitiveType.Cylinder, "Ivory token", terrainRoot, c, new Vector3(.46f * Radius, .02f * Radius, .46f * Radius), Rgb(236, 226, 198));
-            Label((string)value, terrainRoot, c + new Vector3(0, .022f * Radius, .03f * Radius), .2f * Radius, ink);
+            Color ink = red ? Palette.Hex("#9E302C") : Palette.Hex("#272520");
+            var c = center + Vector3.up * .025f * Radius;
+            Disc("Number token foot", terrainRoot, c, .486f * Radius, .054f * Radius, DarkMetal);
+            Disc("Number token brass bezel", terrainRoot, c + Vector3.up * .024f * Radius, .466f * Radius, .024f * Radius, RimBrass);
+            float face = .413f * Radius;
+            Disc("Ivory number token", terrainRoot, c + Vector3.up * .039f * Radius, face, .023f * Radius, Porcelain);
+            Label((string)value, terrainRoot, c + new Vector3(0, .058f * Radius, .031f * Radius), .225f * Radius, ink, true);
             int count = Pips(value);
             for (int k = 0; k < count; k++)
             {
                 float x = (k - (count - 1) * .5f) * .055f * Radius;
-                Shape(PrimitiveType.Cylinder, "Odds pip", terrainRoot, c + new Vector3(x, .021f * Radius, -.13f * Radius), new Vector3(.032f * Radius, .005f * Radius, .032f * Radius), ink);
+                Disc("Odds pip", terrainRoot, c + new Vector3(x, .054f * Radius, -.127f * Radius), .028f * Radius, .006f * Radius, ink);
             }
         }
 
@@ -387,38 +426,87 @@ namespace Catnight
             var ends = (JArray)harbor["vertices"];
             Vector3 a = Vertex((string)ends[0], TileTop), b = Vertex((string)ends[1], TileTop);
             var tile = (JObject)hexes[(int)harbor["hex"]];
-            var m = (a + b) * .5f;
-            var outward = m - HexCenter((int)tile["q"], (int)tile["r"]);
-            outward.y = 0;
-            outward.Normalize();
+            int id = (int)harbor["id"];
+            var root = new GameObject("Harbour " + id).transform;
+            root.SetParent(terrainRoot, false);
+            var middle = (a + b) * .5f;
+            var outward = (middle - HexCenter((int)tile["q"], (int)tile["r"])).normalized;
             var side = Vector3.Cross(Vector3.up, outward);
             float yaw = Mathf.Atan2(outward.x, outward.z) * Mathf.Rad2Deg;
-            Color timber = Rgb(125, 86, 48), pale = Rgb(177, 137, 84);
-            // An attached timber landing: it overlaps the sand, then runs out over the water on piles.
-            Vector3 start = m - outward * .22f * Radius + Vector3.up * .025f * Radius;
-            Vector3 end = m + outward * .94f * Radius - Vector3.up * .05f * Radius;
-            for (int i = 0; i <= 18; i++)
-            {
-                var p = Vector3.Lerp(start, end, i / 18f);
-                var plank = Shape(PrimitiveType.Cube, "Plank", terrainRoot, p, new Vector3(.24f * Radius, .024f * Radius, .067f * Radius), i % 3 != 0 ? timber : pale);
-                plank.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-                if (i % 3 == 0 && i > 3)
-                    foreach (int sign in new[] { -1, 1 })
-                        Shape(PrimitiveType.Cylinder, "Pile", terrainRoot, p + side * sign * .105f * Radius - Vector3.up * .17f, new Vector3(.032f * Radius, .17f, .032f * Radius), timber);
-            }
-            foreach (int sign in new[] { -1, 1 })
-            {
-                var rail = Shape(PrimitiveType.Cube, "Rail", terrainRoot, (start + end) * .5f + side * sign * .11f * Radius + Vector3.up * .1f * Radius, new Vector3(.018f * Radius, .018f * Radius, 1.15f * Radius), pale);
-                rail.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-            }
-            var random = new System.Random((int)harbor["hex"] * 31 + (int)harbor["id"]);
+            Vector3 At(float alongShore, float offshore, float height) =>
+                middle + (side * alongShore + outward * offshore) * Radius + Vector3.up * (height - TileTop);
+
+            // Leave both settlement spots open. Each approach starts just inside its corner and seats under the landing.
+            HarborDeck(root, "Shore bridge 1", At(-.42f, -.12f, TileTop), At(-.12f, .48f, .065f), .17f);
+            HarborDeck(root, "Shore bridge 2", At(.42f, -.12f, TileTop), At(.12f, .48f, .065f), .17f);
+            HarborDeck(root, "Shared landing", At(0, .405f, .095f), At(0, .69f, .095f), .44f);
+            HarborDeck(root, "Ship pier", At(0, .66f, .065f), At(0, .956f, .015f), .21f);
+
+            int berth = (id % 2 == 0) ? 1 : -1;
+            var random = new System.Random((int)harbor["hex"] * 31 + id);
             string[] boats = { "Boat", "BoatSloop", "BoatStriped" };
-            art.Place("village", boats[random.Next(3)], terrainRoot, m + outward * .95f * Radius + side * .3f * Radius + Vector3.down * .42f, yaw + 90, .3f * Radius, true);
-            var plaque = m + outward * .72f * Radius + Vector3.up * .02f * Radius;
-            Shape(PrimitiveType.Cylinder, "Harbour plaque", terrainRoot, plaque, new Vector3(.36f * Radius, .02f * Radius, .36f * Radius), Rgb(236, 226, 198));
+            // The Blender hull's keel is about one tenth of the hull length below its waterline.
+            var ship = art.Place("village", boats[random.Next(3)], root, At(berth * .24f, .91f, SeaLevel - .04f * Radius),
+                yaw, .42f * Radius, true);
+            if (ship != null)
+            {
+                Vector3 start = At(berth * .061f, .87f, .061f);
+                Vector3 end = At(berth * .206f, .845f, SeaLevel + .032f * Radius);
+                Vector3 span = end - start;
+                var gangway = Shape(PrimitiveType.Cube, "Boarding gangway", root, (start + end) * .5f,
+                    new Vector3(.083f * Radius, .019f * Radius, span.magnitude), Rgb(177, 137, 84));
+                gangway.transform.localRotation = Quaternion.LookRotation(span);
+            }
+
+            var plaque = At(0, .548f, .095f + .023f * Radius);
+            Disc("Harbour bezel", root, plaque, .351f * Radius, .028f * Radius, DarkMetal);
+            Disc("Harbour plaque", root, plaque + Vector3.up * .014f * Radius, .324f * Radius, .019f * Radius, Porcelain);
             string kind = (string)harbor["kind"];
             bool any = string.IsNullOrEmpty(kind) || kind == "any";
-            Label(any ? "3:1" : "2:1\n" + ResourceName(kind), terrainRoot, plaque + Vector3.up * .025f * Radius, (any ? .12f : .075f) * Radius, Rgb(40, 32, 24));
+            var engraving = plaque + Vector3.up * .029f * Radius;
+            Color rateInk = Palette.Hex("#493124");
+            Label(any ? "3:1" : "2:1", root, engraving + Vector3.forward * (any ? 0 : .052f * Radius),
+                .119f * Radius, rateInk, true);
+            if (!any)
+                Label(ResourceName(kind), root, engraving - Vector3.forward * .057f * Radius, .073f * Radius, rateInk, true);
+        }
+
+        private void HarborDeck(Transform harbour, string name, Vector3 start, Vector3 end, float width)
+        {
+            var deck = new GameObject(name).transform;
+            deck.SetParent(harbour, false);
+            Vector3 direction = end - start;
+            float length = direction.magnitude;
+            width *= Radius;
+            Quaternion rotation = Quaternion.LookRotation(direction);
+            Vector3 side = rotation * Vector3.right;
+            Color timber = Rgb(125, 86, 48), pale = Rgb(177, 137, 84);
+            var beam = Shape(PrimitiveType.Cube, "Underframe", deck, (start + end) * .5f - Vector3.up * (.03f * Radius),
+                new Vector3(width * .87f, .036f * Radius, length), timber);
+            beam.transform.localRotation = rotation;
+
+            int boards = Mathf.CeilToInt(length / (.057f * Radius));
+            for (int i = 0; i < boards; i++)
+            {
+                Vector3 center = Vector3.Lerp(start, end, (i + .5f) / boards);
+                var plank = Shape(PrimitiveType.Cube, "Plank", deck, center,
+                    new Vector3(width, .026f * Radius, length / boards * .92f), i % 3 == 0 ? pale : Rgb(152, 109, 65));
+                plank.transform.localRotation = rotation;
+            }
+
+            int pilePairs = Mathf.Max(1, Mathf.FloorToInt(length / (.31f * Radius)));
+            float baseHeight = SeaLevel - .12f * Radius;
+            for (int index = 1; index <= pilePairs; index++)
+            {
+                Vector3 center = Vector3.Lerp(start, end, index / (pilePairs + 1f));
+                foreach (int sign in new[] { -1, 1 })
+                {
+                    Vector3 top = center + side * (sign * width * .42f) + Vector3.up * (.048f * Radius);
+                    float height = top.y - baseHeight;
+                    Shape(PrimitiveType.Cylinder, "Pile", deck, top - Vector3.up * (height * .5f),
+                        new Vector3(.037f * Radius, height * .5f, .037f * Radius), timber);
+                }
+            }
         }
 
         public void Build(JObject state)
@@ -426,6 +514,7 @@ namespace Catnight
             Clear(terrainRoot);
             var hexes = (JArray)state["board"]["hexes"];
             int seed = SeedOf((string)state["config"]["seed"]);
+            PaintShallows(hexes);
             Tiles(hexes, seed);
             foreach (JObject hex in hexes)
             {
@@ -446,11 +535,18 @@ namespace Catnight
             {
                 var ends = road.Name.Split('|');
                 Vector3 a = Vertex(ends[0], TileTop), b = Vertex(ends[1], TileTop);
-                var rotation = Quaternion.LookRotation(b - a);
+                Vector3 direction = b - a;
+                var rotation = Quaternion.LookRotation(direction);
                 float length = Vector3.Distance(a, b) - .06f * Radius;
                 Color owner = Palette.Player((string)players[(int)road.Value]["color"]);
-                Shape(PrimitiveType.Cube, "Road bed", pieceRoot, (a + b) * .5f + Vector3.up * .03f * Radius, new Vector3(.1f * Radius, .05f * Radius, length), ink).transform.localRotation = rotation;
-                Shape(PrimitiveType.Cube, "Road", pieceRoot, (a + b) * .5f + Vector3.up * .045f * Radius, new Vector3(.075f * Radius, .05f * Radius, length - .03f * Radius), owner).transform.localRotation = rotation;
+                Vector3 center = (a + b) * .5f;
+                Shape(PrimitiveType.Cube, "Road footing", pieceRoot, center + Vector3.up * .004f * Radius,
+                    new Vector3(.174f * Radius, .042f * Radius, length), ink).transform.localRotation = rotation;
+                Shape(PrimitiveType.Cube, "Road player inlay", pieceRoot, center + Vector3.up * .024f * Radius,
+                    new Vector3(.149f * Radius, .026f * Radius, length * .985f), owner).transform.localRotation = rotation;
+                float yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg - 90;
+                var model = art.Place("village", "Road", pieceRoot, center + Vector3.up * .036f * Radius, yaw, length * .97f, true);
+                BoardArt.PaintOwner(model, owner);
             }
             foreach (var building in ((JObject)state["buildings"]).Properties())
             {
@@ -469,7 +565,8 @@ namespace Catnight
                     if (pips > best) { best = pips; toward = c - p; }
                 }
                 float disc = (city ? .22f : .17f) * Radius;
-                Shape(PrimitiveType.Cylinder, "Owner seal", pieceRoot, p + Vector3.up * .01f * Radius, new Vector3(2 * disc, .015f * Radius, 2 * disc), color);
+                Disc("Building seal rim", pieceRoot, p + Vector3.up * .005f * Radius, 2.16f * disc, .038f * Radius, DarkMetal);
+                Disc("Owner seal", pieceRoot, p + Vector3.up * .017f * Radius, 1.93f * disc, .017f * Radius, color);
                 float yaw = Mathf.Atan2(toward.x, toward.z) * Mathf.Rad2Deg;
                 var model = art.Place("village", city ? "Hall" : "Cottage", pieceRoot, p + Vector3.up * .025f * Radius, yaw, (city ? .4f : .3f) * Radius, true);
                 if (model != null) BoardArt.PaintOwner(model, color);
@@ -487,33 +584,95 @@ namespace Catnight
         public void ShowTargets(IEnumerable<JToken> actions)
         {
             targets.Clear();
+            hoveredTarget = null;
             Clear(targetRoot);
             foreach (JToken action in actions)
             {
-                Vector3 position;
-                if (action["vertex"] != null) position = Vertex((string)action["vertex"], .55f);
+                Vector3 position, size = new Vector3(.36f, .055f, .36f);
+                Quaternion angle = Quaternion.Euler(0, 45, 0);
+                if (action["vertex"] != null) position = Vertex((string)action["vertex"], .29f);
                 else if (action["edge"] != null)
                 {
                     string[] ends = ((string)action["edge"]).Split('|');
-                    position = (Vertex(ends[0], .55f) + Vertex(ends[1], .55f)) * .5f;
+                    Vector3 from = Vertex(ends[0], .29f), to = Vertex(ends[1], .29f);
+                    position = (from + to) * .5f;
+                    angle = Quaternion.LookRotation(to - from);
+                    size = new Vector3(.24f, .055f, .64f);
                 }
                 else if (action["hex"] != null)
                 {
                     int hex = (int)action["hex"];
                     var state = GetComponent<CatnightApp>().Match.State;
                     var tile = (JObject)state["board"]["hexes"][hex];
-                    position = HexCenter((int)tile["q"], (int)tile["r"], .55f);
+                    position = HexCenter((int)tile["q"], (int)tile["r"], .35f) + Vector3.right * .70f;
                 }
                 else continue;
-                var marker = Shape(PrimitiveType.Sphere, "Build here", targetRoot, position, Vector3.one * .42f, Palette.Brass);
-                var collider = marker.AddComponent<SphereCollider>();
-                targets.Add(collider, action);
+                var marker = new GameObject("Legal board target", typeof(BoxCollider));
+                marker.transform.SetParent(targetRoot, false);
+                marker.transform.SetLocalPositionAndRotation(position, angle);
+                Shape(PrimitiveType.Cube, "Marker rim", marker.transform, Vector3.zero, size, DarkMetal);
+                var face = Shape(PrimitiveType.Cube, "Marker inlay", marker.transform, Vector3.up * .038f,
+                    new Vector3(size.x * .77f, .038f, size.z * .82f), RimBrass).GetComponent<Renderer>();
+                var collider = marker.GetComponent<BoxCollider>();
+                collider.size = new Vector3(size.x + .14f, .22f, size.z + .14f);
+                targets.Add(collider, (action, face));
             }
         }
+
+        private Collider PickTarget(Vector2 screen)
+        {
+            if (targets.Count == 0 || !tableCamera.pixelRect.Contains(screen)) return null;
+            return Physics.Raycast(tableCamera.ScreenPointToRay(screen), out var hit, 120) && targets.ContainsKey(hit.collider)
+                ? hit.collider : null;
+        }
+
+        private void Highlight(Collider selected)
+        {
+            if (selected == hoveredTarget) return;
+            if (hoveredTarget != null && targets.TryGetValue(hoveredTarget, out var previous))
+                previous.face.sharedMaterial = Material(RimBrass);
+            hoveredTarget = selected;
+            if (selected != null) targets[selected].face.sharedMaterial = Material(Palette.Brass);
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal int VerifyTargetPicking()
+        {
+            float beforeYaw = yaw, beforePitch = pitch;
+            int hits = 0;
+            try
+            {
+                Physics.SyncTransforms();
+                foreach (float heading in new[] { 0f, -28f, 31f })
+                {
+                    yaw = heading;
+                    pitch = heading < 0 ? 62 : 53;
+                    PositionCamera();
+                    foreach (var target in targets.Keys)
+                    {
+                        Vector3 screen = tableCamera.WorldToScreenPoint(target.bounds.center);
+                        if (PickTarget(screen) != target)
+                            throw new InvalidOperationException("A visible placement marker could not be picked at " + heading + " degrees.");
+                        hits++;
+                    }
+                }
+            }
+            finally
+            {
+                yaw = beforeYaw;
+                pitch = beforePitch;
+                PositionCamera();
+            }
+            return hits;
+        }
+#endif
 
         private void OnDestroy()
         {
             if (seaMesh != null) Destroy(seaMesh);
+            if (frameMesh != null) Destroy(frameMesh);
+            if (shoreline != null) Destroy(shoreline);
+            if (tableBackdrop != null) Destroy(tableBackdrop);
             if (tilesMesh != null) Destroy(tilesMesh);
             foreach (var material in materials.Values) Destroy(material);
         }

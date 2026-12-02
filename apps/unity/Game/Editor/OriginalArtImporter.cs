@@ -11,7 +11,7 @@ namespace Catnight.Editor
         private bool IsOriginalArt => IsHero || assetPath.Contains(Generated + "Art/");
         private const string CoastShader = "Packages/com.catnight.game/Runtime/Shaders/CoastVertex.shader";
 
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         private void OnPreprocessModel()
         {
@@ -51,7 +51,14 @@ namespace Catnight.Editor
             // Original Blender meshes carry painted vertex colors; stock Lit ignores them.
             material.shader = shader;
             material.SetColor("_BaseColor", Color.white);
-            material.SetFloat("_Cull", material.name.Contains("Leaf") ? 0 : 2);
+            material.SetFloat("_Cull", material.name.Contains("Leaf") || material.name.StartsWith("Hair") ? 0 : 2);
+            if (IsHero)
+            {
+                bool metal = material.name.StartsWith("Steel") || material.name.StartsWith("Metal");
+                bool coat = material.name.StartsWith("Coat");
+                material.SetFloat("_Specular", metal ? .48f : coat ? .24f : .08f);
+                material.SetFloat("_Gloss", metal ? .62f : coat ? .34f : .24f);
+            }
         }
 
         private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)

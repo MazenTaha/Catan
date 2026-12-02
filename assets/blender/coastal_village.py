@@ -11,6 +11,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from common import new_scene, srgb
 from props import Kit,T,cube,cyl,ico,lathe,mats,M_WOOD,M_STONE,M_LEAF,M_CLOTH,M_OWNER,M_GLOW
 from concept_kit import house,furniture,beam,box
+import sheep
 
 OUT=Path(__file__).resolve().parents[2]/'apps/catnight/SourceArt/Coast'
 C=srgb
@@ -132,11 +133,19 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True);new_scene('Coastal village original models');materials=mats()
     objects=[cottage(materials),tree('HearthOak',materials),tree('BlossomTree',materials,True)]
     objects += [prop(n,materials) for n in ['StoneWall','SlateOutcrop','PavingStone']]
+    fleece=sheep.build()
+    flock=sheep.build_far(fleece)
+    for part in fleece.children_recursive:bpy.data.objects.remove(part,do_unlink=True)
+    bpy.data.objects.remove(fleece,do_unlink=True)
+    flock.name='CoastSheep'
+    for part in flock.children_recursive:part.name=part.name.removesuffix('Far')
+    objects.append(flock)
     manifest={'units':'metres','front':'-Y in Blender, force front X on Unreal import','models':{},
               'references':['03-cottages','02-trees','07-rocks','12-harbours'],
               'editableGenerated':'coast-generated.blend','manualSource':'coast-authored.blend is never overwritten'}
     for ob in objects:
         bpy.ops.object.select_all(action='DESELECT');ob.select_set(True);bpy.context.view_layer.objects.active=ob
+        for part in ob.children_recursive:part.select_set(True)
         bpy.ops.export_scene.fbx(filepath=str(OUT/(ob.name+'.fbx')),use_selection=True,object_types={'MESH'},
             axis_forward='-Y',axis_up='Z',apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',
             bake_anim=False,path_mode='AUTO',mesh_smooth_type='FACE',colors_type='LINEAR')

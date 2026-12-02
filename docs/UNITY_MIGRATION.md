@@ -147,3 +147,51 @@ The preview's coast is a fixed scene. Connecting it to the current match's
 buildings and bridges, finishing the art and horse, and wiring online play are
 still open. The smoke test covers repeatable simulation and screenshots. Human
 movement feel, render performance and final visual acceptance have separate gates.
+
+## Coastal countryside pass (2026-12-02)
+
+The Unity preview now connects the village to a working sheep pasture, woodland,
+ridge ruin and harbour by authored trails. Original Blender models and ground
+textures are staged with `stage-art.ps1 -Rebuild`. The sea has a shore-distance
+profile, moving waves and surf. The sky, haze, figure lighting and generated
+footfalls, hoofbeats and surf apply while walking the coast.
+
+The bay and chestnut reuse the authored horse and knight rigs. Use E to mount and
+dismount and Shift to gallop. While riding, the knight's hips follow the saddle
+and the reins follow the grips. Dismounting checks speed, ground and clearance.
+The eight original sheep walk, graze and move their heads, legs and tails on
+separate timers. The coast HUD shows the current area and interaction controls.
+
+The `Builds/Countryside/Catnight.exe` preview passed at 1280×720
+(`Smoke-20261202-042752`, 530 match actions) and 1440×810
+(`Smoke-20261202-042813`, 378 match actions). The checks reached the pasture,
+woodland, ridge and pier, exercised both mounts, checked the animated saddle
+attachment, and preserved the match and last dice roll through exploration.
+The ridge capture confirms that foliage clears the lens and the ruin sits on
+the terrain. The smaller capture shows the complete riding guide.
+
+The countryside uses a fixed layout. Carrying live match buildings and roads
+into exploration, individual hoof placement on uneven ground, and final
+player-led art and movement acceptance remain open.
+
+### Scenery placement and daylight
+
+Reserve authored buildings and fixed landmarks before scatter runs. Use
+`SiteCottage` for a cottage plot and `ApproveScenery` for new trees, rocks and
+garden props. The placement checks use rendered bounds for visible clearance
+and a trunk or object footprint for passage. A tree crown and a building need
+85 cm of horizontal clearance where their heights overlap. The main trail
+keeps 1.18 m of clearance to either side of its centerline. Keep adjoining
+pieces of one assembly, such as a pier deck and its planks, under its authored
+layout. The Windows smoke report records the protected buildings, accepted
+trees, rejected placements and any conflicts in the final layout.
+
+The daytime palette draws on the clear blue skies, readable shadows, and
+distinct terrain colors in [Epic's Season 1 reference](https://www.fortnite.com/news/fortnite-og-is-back-and-here-to-stay).
+Grass, stone, paths, blossoms and water each have their own colors.
+
+The `Builds/CoastDaylight/Catnight.exe` preview passed at 1440×810
+(`Smoke-20261202-132212`) and 1280×720 (`Smoke-20261202-132232`).
+Both runs audited eight buildings and 38 trees with zero conflicts after
+473 candidate placements were rejected, then completed the existing
+walk, ride, pasture, woodland, ridge and pier checks.

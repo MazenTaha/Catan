@@ -5,6 +5,7 @@ Shader "Catnight/Board Water"
         _Shallows("Shallows", Color) = (0.10, 0.50, 0.48, 1)
         _Deep("Deep water", Color) = (0.015, 0.12, 0.23, 1)
         _Foam("Ripples", Color) = (0.40, 0.68, 0.66, 1)
+        _Shore("Shoreline distance", 2D) = "white" {}
     }
     SubShader
     {
@@ -15,7 +16,12 @@ Shader "Catnight/Board Water"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_Shore);
+            SAMPLER(sampler_Shore);
             CBUFFER_START(UnityPerMaterial)
             half4 _Shallows, _Deep, _Foam;
             CBUFFER_END
@@ -37,12 +43,22 @@ Shader "Catnight/Board Water"
             {
                 float2 p = input.positionWS.xz;
                 float time = _Time.y;
-                float wave = sin(dot(p, float2(1.8, 3.2)) - time * 1.2 + sin(p.x * 2.1 + time * .4));
-                float crossing = sin(dot(p, float2(-3.5, 1.1)) + time * .7);
-                float depth = smoothstep(.26, .49, length(input.positionOS.xz));
-                half3 base = lerp(_Shallows.rgb, _Deep.rgb, depth);
-                half glint = smoothstep(.92, .995, wave) * smoothstep(-.10, .93, crossing) * (.13 + depth * .10);
-                return half4(lerp(_Deep.rgb * .64, lerp(base, _Foam.rgb, glint), input.top), 1);
+                float source = SAMPLE_TEXTURE2D(_Shore, sampler_Shore, input.positionOS.xz + .5).r;
+                float depth = smoothstep(.03, .88, source);
+                float swell = dot(p, float2(1.12, 1.90)) - time * .59 + sin(p.x * .68 + p.y * .44) * 1.49;
+                float crossWave = dot(p, float2(-3.17, 1.22)) + time * .47 + sin(p.y * .74) * .7;
+                float choppy = cos(swell) * .66 + cos(crossWave) * .34;
+                half3 color = lerp(_Shallows.rgb, _Deep.rgb, depth) * (.97 + .078 * choppy);
+                float foamLine = abs(source - (.045 + sin(swell) * .015));
+                float filterWidth = .5 * fwidth(foamLine);
+                half foam = (1 - smoothstep(.006, .024 + filterWidth, foamLine)) * (.45 + .20 * cos(crossWave));
+                float crest = cos(swell);
+                half glint = smoothstep(.94 - .6 * fwidth(crest), .995, crest) *
+                    smoothstep(.44, .97, cos(crossWave)) * (.061 + .021 * depth);
+                color = lerp(color, _Foam.rgb, foam * .54 + glint);
+                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                color *= lerp(.63, 1, sun.shadowAttenuation);
+                return half4(lerp(_Deep.rgb * .64, color, input.top), 1);
             }
             ENDHLSL
         }

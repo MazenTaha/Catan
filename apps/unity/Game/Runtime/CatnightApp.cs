@@ -6,35 +6,33 @@ using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.UI;
 using Yarn.Unity;
 
 namespace Catnight
 {
-    public sealed class CatnightApp : MonoBehaviour
+    public sealed partial class CatnightApp : MonoBehaviour
     {
         public RulesSession Match { get; private set; }
         public int AppliedActions { get; private set; }
         public bool MenuOpen { get; private set; }
         private TableView table;
-        private RectTransform canvas, controls, menu, seatList;
+        private RectTransform canvas, menu, seatList;
         private RectTransform guide;
+        private CanvasGroup guideUnderlay;
+        private UnityEngine.UI.Selectable guideOpener;
+        private RectTransform coastHud;
         private GameObject boardHud, diceHud;
         private CoastalTrail coast;
         private JArray lastDice;
-        private UnityEngine.UI.Text status, turnName, log, diceTotal, menuStatus;
-        private UnityEngine.UI.Image turnArms;
+        private UnityEngine.UI.Text status, diceTotal, menuStatus;
+        private UnityEngine.UI.Text coastArea, coastAction;
         private readonly UnityEngine.UI.Image[] diceFaces = new UnityEngine.UI.Image[2];
         private readonly UnityEngine.UI.Image[] handCards = new UnityEngine.UI.Image[5];
         private readonly UnityEngine.UI.Text[] handCounts = new UnityEngine.UI.Text[5];
         private readonly List<Sprite> sprites = new List<Sprite>();
         private readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>();
         private static readonly string[] ResourcesOrder = { "wood", "clay", "wool", "grain", "ore" };
-        private Font bodyFont, titleFont, labelFont;
-        // Hall & Chart: oak, brass and iron for the court; vellum and map ink for the chart.
-        private enum Look { Paper, Crimson, Iron }
-        private static readonly Color MapInk = Palette.Hex("#2B1F14");
-        private static readonly Color Rubric = Palette.Hex("#8E2A22");
+        private Font bodyFont;
         private string category = "";
         private readonly List<string> lines = new List<string>();
         private float nextBot;
@@ -47,8 +45,6 @@ namespace Catnight
             Application.runInBackground = true;
             Application.targetFrameRate = 120;
             bodyFont = Resources.Load<Font>("Generated/Fonts/IMFellDWPica-Regular");
-            titleFont = Resources.Load<Font>("Generated/Fonts/UnifrakturCook-Bold");
-            labelFont = Resources.Load<Font>("Generated/Fonts/IMFellEnglishSC-Regular");
             table = gameObject.AddComponent<TableView>();
             table.Initialize();
             table.Picked = Dispatch;
@@ -93,11 +89,11 @@ namespace Catnight
             return image;
         }
 
-        private UnityEngine.UI.Text Text(string label, Transform parent, Vector2 min, Vector2 max, int size, Color color, bool title = false, Font font = null)
+        private UnityEngine.UI.Text Text(string label, Transform parent, Vector2 min, Vector2 max, int size, Color color, Font font = null)
         {
             var rect = Rect(label, parent, min, max);
             var text = rect.gameObject.AddComponent<UnityEngine.UI.Text>();
-            text.font = font != null ? font : title ? titleFont : bodyFont;
+            text.font = font ?? bodyFont;
             if (text.font == null) text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = size;
             text.color = color;
@@ -107,70 +103,6 @@ namespace Catnight
             text.verticalOverflow = VerticalWrapMode.Truncate;
             text.raycastTarget = false;
             return text;
-        }
-
-        /// <summary>An oak-and-iron panel: a brass rim, dark oak boards and iron corner straps. Returns the boards.</summary>
-        private RectTransform Panel(string label, Transform parent, Vector2 min, Vector2 max)
-        {
-            var frame = Rect(label, parent, min, max, Palette.Hex("#7A5C2E"));
-            frame.gameObject.AddComponent<UnityEngine.UI.Shadow>().effectDistance = new Vector2(4, -5);
-            var oak = Rect("Oak boards", frame, Vector2.zero, Vector2.one, Palette.Hex("#6E5C4A"));
-            oak.offsetMin = new Vector2(4, 4);
-            oak.offsetMax = new Vector2(-4, -4);
-            var boards = oak.GetComponent<UnityEngine.UI.Image>();
-            boards.sprite = Sprite("Generated/Textures/oak-tile");
-            boards.type = UnityEngine.UI.Image.Type.Tiled;
-            Vector2[] corners = { new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0) };
-            for (int i = 0; i < corners.Length; i++)
-            {
-                var strap = Picture("Iron corner", frame, corners[i], corners[i], "Generated/Hall/iron-corner", false).rectTransform;
-                strap.sizeDelta = new Vector2(36, 36);
-                strap.anchoredPosition = new Vector2(corners[i].x == 0 ? 16 : -16, corners[i].y == 0 ? 16 : -16);
-                strap.localRotation = Quaternion.Euler(0, 0, -90 * i);
-            }
-            return oak;
-        }
-
-        /// <summary>A vellum chart sheet for information about the island.</summary>
-        private RectTransform Sheet(string label, Transform parent, Vector2 min, Vector2 max)
-        {
-            var sheet = Rect(label, parent, min, max, Color.white);
-            sheet.GetComponent<UnityEngine.UI.Image>().sprite = Sprite("Generated/Textures/vellum");
-            var shadow = sheet.gameObject.AddComponent<UnityEngine.UI.Shadow>();
-            shadow.effectColor = new Color(0, 0, 0, .6f);
-            shadow.effectDistance = new Vector2(3, -4);
-            return sheet;
-        }
-
-        private UnityEngine.UI.Button Button(string label, Transform parent, Action action, float height = 53, Look look = Look.Paper)
-        {
-            var rect = Rect(label, parent, Vector2.zero, Vector2.one, Color.white);
-            var layout = rect.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-            layout.preferredHeight = height;
-            layout.minHeight = height;
-            var face = rect.GetComponent<UnityEngine.UI.Image>();
-            Color ink;
-            switch (look)
-            {
-                case Look.Crimson: face.color = Palette.Hex("#9A3A2E"); ink = Palette.Parchment; break;
-                case Look.Iron: face.color = Palette.Hex("#3B3732"); ink = Palette.Brass; break;
-                default: face.sprite = Sprite("Generated/Textures/parchment"); ink = MapInk; break;
-            }
-            var shadow = rect.gameObject.AddComponent<UnityEngine.UI.Shadow>();
-            shadow.effectColor = new Color(0, 0, 0, .55f);
-            shadow.effectDistance = new Vector2(2, -3);
-            var button = rect.gameObject.AddComponent<UnityEngine.UI.Button>();
-            var colors = button.colors;
-            colors.normalColor = new Color(.9f, .88f, .84f);
-            colors.highlightedColor = Color.white;
-            colors.selectedColor = colors.normalColor;
-            colors.pressedColor = new Color(.7f, .64f, .56f);
-            button.colors = colors;
-            button.targetGraphic = face;
-            button.onClick.AddListener(() => action());
-            var text = Text(label, rect, new Vector2(.045f, .08f), new Vector2(.955f, .92f), 23, ink, false, labelFont);
-            text.alignment = TextAnchor.MiddleCenter;
-            return button;
         }
 
         private RectTransform Stack(string label, Transform parent, Vector2 min, Vector2 max)
@@ -184,114 +116,6 @@ namespace Catnight
             layout.childControlWidth = true;
             layout.childForceExpandWidth = true;
             return rect;
-        }
-
-        private void BuildInterface()
-        {
-            var ui = new GameObject("Hall & Chart", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler), typeof(UnityEngine.UI.GraphicRaycaster));
-            ui.transform.SetParent(transform, false);
-            ui.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = ui.GetComponent<UnityEngine.UI.CanvasScaler>();
-            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = .5f;
-            canvas = ui.GetComponent<RectTransform>();
-            if (EventSystem.current == null)
-                new GameObject("Player interface input", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            var hud = Rect("Table HUD", canvas, Vector2.zero, Vector2.one);
-            boardHud = hud.gameObject;
-
-            // The court (left): the game's name, the race, the players and the chart of recent events.
-            var left = Panel("The court", hud, new Vector2(.012f, .035f), new Vector2(.178f, .965f));
-            Text("Catnight", left, new Vector2(.05f, .885f), new Vector2(.95f, .99f), 58, Palette.Brass, true).alignment = TextAnchor.MiddleCenter;
-            var race = Picture("Race ribbon", left, new Vector2(.01f, .828f), new Vector2(.99f, .884f), "Generated/Hall/ribbon-label", false);
-            Text("First to 10 victory points", race.rectTransform, new Vector2(.1f, .06f), new Vector2(.9f, .94f), 19, MapInk, false, labelFont).alignment = TextAnchor.MiddleCenter;
-            seatList = Rect("Players", left, new Vector2(.05f, .47f), new Vector2(.95f, .815f));
-            var events = Sheet("Recent events", left, new Vector2(.05f, .105f), new Vector2(.95f, .455f));
-            Text("Recent events", events, new Vector2(.07f, .87f), new Vector2(.93f, .975f), 24, Rubric, false, labelFont);
-            log = Text("", events, new Vector2(.07f, .03f), new Vector2(.93f, .86f), 20, MapInk);
-            Button("Menu", Stack("Menu", left, new Vector2(.03f, .008f), new Vector2(.97f, .09f)), OpenMenu, 53, Look.Iron);
-
-            // Your turn (right): whose turn, what to do, your hand and the moves you can make.
-            var right = Panel("Your turn", hud, new Vector2(.822f, .035f), new Vector2(.988f, .965f));
-            turnArms = Picture("Turn arms", right, new Vector2(.04f, .895f), new Vector2(.22f, .99f), "Generated/Hall/crimson-skull");
-            turnName = Text("", right, new Vector2(.25f, .905f), new Vector2(.97f, .985f), 30, Palette.Brass, false, labelFont);
-            turnName.alignment = TextAnchor.MiddleLeft;
-            var plate = Picture("Phase ribbon", right, new Vector2(-.02f, .835f), new Vector2(1.02f, .895f), "Generated/Hall/ribbon-label", false);
-            status = Text("", plate.rectTransform, new Vector2(.1f, .06f), new Vector2(.9f, .94f), 20, MapInk, false, labelFont);
-            status.alignment = TextAnchor.MiddleCenter;
-            Text("Your hand", right, new Vector2(.07f, .785f), new Vector2(.93f, .828f), 22, Palette.Brass, false, labelFont).alignment = TextAnchor.MiddleCenter;
-            var hand = Rect("Your hand", right, new Vector2(.04f, .565f), new Vector2(.96f, .785f));
-            for (int i = 0; i < ResourcesOrder.Length; i++)
-            {
-                // Three cards above, two centred below.
-                float x = i < 3 ? i / 3f : (i - 3) / 3f + 1 / 6f;
-                float y = i < 3 ? .5f : 0;
-                var card = Rect(ResourcesOrder[i], hand, new Vector2(x, y), new Vector2(x + 1 / 3f, y + .5f));
-                handCards[i] = Picture("Resource art", card, new Vector2(.06f, .04f), new Vector2(.94f, .98f), "Generated/Cards/" + ResourcesOrder[i]);
-                var seal = Picture("Count seal", card, new Vector2(.56f, 0), new Vector2(1.02f, .44f), "Generated/Hall/wax-seal-small");
-                handCounts[i] = Text("0", seal.rectTransform, Vector2.zero, Vector2.one, 21, Palette.Parchment, false, labelFont);
-                handCounts[i].alignment = TextAnchor.MiddleCenter;
-            }
-            var scrollRect = Rect("Actions", right, new Vector2(.035f, .10f), new Vector2(.965f, .55f));
-            var viewport = Rect("Viewport", scrollRect, Vector2.zero, Vector2.one);
-            viewport.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
-            controls = Stack("Actions", viewport, new Vector2(0, 1), Vector2.one);
-            controls.pivot = new Vector2(.5f, 1);
-            controls.gameObject.AddComponent<UnityEngine.UI.ContentSizeFitter>().verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
-            var scroll = scrollRect.gameObject.AddComponent<UnityEngine.UI.ScrollRect>();
-            scroll.viewport = viewport;
-            scroll.content = controls;
-            scroll.horizontal = false;
-            scroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 25;
-            if (Resources.Load<GameObject>("Generated/Heroes/Knight/Knight") != null)
-                Button("Explore the coast", Stack("Walking view", right, new Vector2(.03f, .008f), new Vector2(.97f, .09f)), () => EnterCoast(), 53, Look.Iron);
-
-            // The last roll: two bone dice and their total, kept until the next roll.
-            var result = Panel("Last roll", canvas, new Vector2(.195f, .035f), new Vector2(.33f, .165f));
-            diceHud = result.parent.gameObject;
-            Text("Last roll", result, new Vector2(.05f, .70f), new Vector2(.95f, .97f), 20, Palette.Brass, false, labelFont).alignment = TextAnchor.MiddleCenter;
-            for (int i = 0; i < 2; i++)
-                diceFaces[i] = Picture("Die", result, new Vector2(.07f + i * .28f, .07f), new Vector2(.32f + i * .28f, .69f), "Generated/Hall/die-1");
-            diceTotal = Text("Dice total", result, new Vector2(.62f, .07f), new Vector2(.97f, .69f), 40, Palette.Parchment);
-            diceTotal.alignment = TextAnchor.MiddleCenter;
-            diceTotal.resizeTextForBestFit = true;
-            diceTotal.resizeTextMinSize = 14;
-            diceTotal.resizeTextMaxSize = 42;
-        }
-
-        /// <summary>One row per seat: arms, name, points and cards, awards. The player whose turn it is sits on parchment.</summary>
-        private void Seats(JObject state, JArray seats, int actor, bool ended)
-        {
-            foreach (Transform child in seatList) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
-            int? road = (int?)state["longestCauseway"]?["holder"];
-            int? army = (int?)state["greatestHost"]?["holder"];
-            float rowHeight = 1f / Mathf.Max(3, seats.Count);
-            for (int i = 0; i < seats.Count; i++)
-            {
-                var seat = (JObject)seats[i];
-                bool active = !ended && i == actor;
-                float top = 1 - i * rowHeight;
-                var row = Rect((string)seat["name"], seatList, new Vector2(0, top - rowHeight + .012f), new Vector2(1, top - .012f), active ? Color.white : new Color(0, 0, 0, .3f));
-                if (active) row.GetComponent<UnityEngine.UI.Image>().sprite = Sprite("Generated/Textures/parchment");
-                Picture("Arms", row, new Vector2(.03f, .08f), new Vector2(.24f, .92f), "Generated/Hall/" + (string)seat["color"] + "-" + (string)seat["sigil"]);
-                var name = Text((string)seat["name"], row, new Vector2(.28f, .58f), new Vector2(.98f, .95f), 26, active ? MapInk : Palette.Parchment, false, labelFont);
-                int cards = ((JObject)seat["hand"]).Properties().Sum(p => (int)p.Value);
-                var tally = Text((string)Match.Snapshot["scores"][i] + " points · " + cards + (cards == 1 ? " card" : " cards"), row,
-                    new Vector2(.28f, .32f), new Vector2(.98f, .58f), 19, active ? MapInk : Palette.Brass);
-                name.verticalOverflow = tally.verticalOverflow = VerticalWrapMode.Overflow;
-                name.alignment = tally.alignment = TextAnchor.MiddleLeft;
-                var honours = new List<string>();
-                int unplayed = (seat["omens"] as JArray)?.Count ?? 0;
-                if (unplayed > 0) honours.Add(unplayed + " dev");
-                int knights = (int?)seat["playedWardens"] ?? 0;
-                if (knights > 0) honours.Add(knights + (knights == 1 ? " knight" : " knights"));
-                if (road == i) honours.Add("Longest Road");
-                if (army == i) honours.Add("Largest Army");
-                if (honours.Count > 0)
-                    Text(string.Join(" · ", honours), row, new Vector2(.28f, .04f), new Vector2(.98f, .32f), 16, active ? Rubric : Palette.Parchment).alignment = TextAnchor.MiddleLeft;
-            }
         }
 
         public void NewGame(bool allBots = false, bool closeMenu = true)
@@ -318,6 +142,8 @@ namespace Catnight
 
         private void Replace(RulesSession replacement, bool allBots)
         {
+            ClearPanel();
+            tablePanel = TablePanel.None;
             Match?.Dispose();
             Match = replacement;
             lastDice = Match.State["dice"] as JArray;
@@ -360,15 +186,28 @@ namespace Catnight
 
         public void Dispatch(JToken action)
         {
-            if (MenuOpen || action == null || action.Type == JTokenType.Null) return;
+            if (MenuOpen || guide != null || action == null || action.Type == JTokenType.Null) return;
             try
             {
                 var response = Match.Dispatch(action);
                 AppliedActions++;
                 foreach (JObject item in (JArray)response["events"]) AddLog(EventText(item));
                 category = "";
+                string type = (string)action["type"];
+                bool tradePending = (string)Match.State["phase"]["kind"] == "trade";
+                bool closesPanel = (tablePanel == TablePanel.Bank && type == "BankTrade" && (int)action["player"] == Viewer) ||
+                    (tablePanel == TablePanel.Trade || tablePanel == TablePanel.Counter) && !tradePending ||
+                    tablePanel == TablePanel.Build || tablePanel == TablePanel.Cards || tablePanel == TablePanel.Choices;
+                if (closesPanel)
+                {
+                    tablePanel = TablePanel.None;
+                    ClearPanel();
+                }
+                else if (tablePanel == TablePanel.Counter && type == "RespondTrade")
+                    tablePanel = TablePanel.Trade;
                 table.Refresh(Match.State);
                 Refresh();
+                if (closesPanel) RestorePanelFocus();
                 Save();
                 nextBot = Time.unscaledTime + (demo ? .12f : .8f);
             }
@@ -386,6 +225,19 @@ namespace Catnight
                 case "CitadelBuilt": return name + " built a city.";
                 case "CausewayBuilt": return name + " built a road.";
                 case "OmenBought": return name + " drew a development card.";
+                case "BankTraded": return $"{name} traded {item["giveCount"]} {Resource((string)item["give"])} for {item["receiveCount"]} {Resource((string)item["receive"])}.";
+                case "TradeProposed": return PlayerName((int)item["offer"]["proposer"]) + " made a trade offer.";
+                case "TradeCountered": return name + " sent a counteroffer.";
+                case "TradeDeclined": return name + " declined the offer.";
+                case "TradeClosed": return (string)item["reason"] == "cancelled" ? "Offer withdrawn." : "No one accepted the offer.";
+                case "TradeCompleted":
+                    string proposer = PlayerName((int)item["proposer"]);
+                    string accepter = PlayerName((int)item["accepter"]);
+                    return accepter == "You" ? "You traded with " + proposer + "." : proposer + " traded with " + accepter + ".";
+                case "LongestCausewayChanged":
+                    return (int?)item["holder"] is int roadHolder ? PlayerName(roadHolder) + " claimed Longest Road." : "Longest Road is unclaimed.";
+                case "GreatestHostChanged":
+                    return (int?)item["holder"] is int armyHolder ? PlayerName(armyHolder) + " claimed Largest Army." : "Largest Army is unclaimed.";
                 case "GameWon": return name + " won the game!";
                 default: return null;
             }
@@ -396,65 +248,6 @@ namespace Catnight
             if (string.IsNullOrWhiteSpace(line)) return;
             lines.Add(line);
             while (lines.Count > 5) lines.RemoveAt(0);
-            if (log != null) log.text = string.Join("\n\n", lines.AsEnumerable().Reverse());
-        }
-
-        private void Refresh()
-        {
-            JObject state = Match.State;
-            JArray seats = (JArray)state["players"];
-            string phase = (string)state["phase"]["kind"];
-            int actor = Match.Actor;
-            bool ended = phase == "ended";
-            Seats(state, seats, actor, ended);
-            var current = seats[ended ? (int)state["winner"] : actor];
-            turnArms.sprite = Sprite("Generated/Hall/" + (string)current["color"] + "-" + (string)current["sigil"]);
-            turnName.text = (string)current["name"];
-            status.text = ended ? "Wins the island!" : PhaseText(phase, (string)state["phase"]["step"]);
-            var yourHand = (JObject)seats[0]["hand"];
-            for (int i = 0; i < ResourcesOrder.Length; i++)
-            {
-                int count = (int)yourHand[ResourcesOrder[i]];
-                handCounts[i].text = count.ToString();
-                handCards[i].color = count > 0 ? Color.white : new Color(1, 1, 1, .4f);
-            }
-            if (state["dice"] is JArray currentDice) lastDice = currentDice;
-            bool rolled = lastDice != null;
-            for (int i = 0; i < diceFaces.Length; i++)
-            {
-                diceFaces[i].enabled = rolled;
-                if (rolled) diceFaces[i].sprite = Sprite("Generated/Hall/die-" + (int)lastDice[i]);
-            }
-            diceTotal.text = rolled ? "= " + ((int)lastDice[0] + (int)lastDice[1]) : "No roll yet";
-            diceTotal.rectTransform.anchorMin = new Vector2(rolled ? .62f : .05f, .07f);
-            log.text = string.Join("\n\n", lines.AsEnumerable().Reverse());
-            foreach (Transform child in controls) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
-            table.ShowTargets(Array.Empty<JToken>());
-            if (ended) { Button("New game", controls, () => NewGame(), 53, Look.Crimson); return; }
-            if ((string)seats[actor]["kind"] == "bot") return;
-            var legal = Match.Legal.ToList();
-            bool placement = phase == "setup" || phase == "move-wraith" || phase == "decree";
-            if (placement) table.ShowTargets(legal.Where(HasTarget));
-            else if (category != "") table.ShowTargets(legal.Where(x => (string)x["type"] == category && HasTarget(x)));
-            if (category != "") Button("Back", controls, () => { category = ""; Refresh(); }, 53, Look.Iron);
-            foreach (var group in legal.GroupBy(x => (string)x["type"]))
-            {
-                if (placement && group.Any(HasTarget)) continue;
-                if (category != "" && group.Key != category) continue;
-                var actions = group.ToList();
-                if (category == "" && (actions.Count > 1 || actions.Any(HasTarget)))
-                {
-                    string type = group.Key;
-                    Button(ActionText(actions[0], false), controls, () => { category = type; Refresh(); });
-                }
-                else if (!actions.Any(HasTarget))
-                    foreach (var value in actions)
-                    {
-                        var selected = value;
-                        string kind = (string)value["type"];
-                        Button(ActionText(value, true), controls, () => Dispatch(selected), 62, kind == "RollDice" || kind == "EndTurn" ? Look.Crimson : Look.Paper);
-                    }
-            }
         }
 
         private static bool HasTarget(JToken action) => action["vertex"] != null || action["edge"] != null || action["hex"] != null;
@@ -473,6 +266,7 @@ namespace Catnight
                 case "move-wraith": return "Move the robber";
                 case "steal": return "Choose a player to steal from";
                 case "trade": return "Trade offer";
+                case "decree": return "Place a free road";
                 default: return "Build or trade";
             }
         }
@@ -495,6 +289,8 @@ namespace Catnight
                 case "Discard": return detail ? "Discard " + string.Join(", ", ((JObject)action["cards"]).Properties().Select(p => p.Value + " " + Resource(p.Name))) : "Discard cards";
                 case "StealFrom": return "Steal from " + (string)Match.State["players"][(int)action["victim"]]["name"];
                 case "AckPassDevice": return "Ready";
+                case "YieldDuel": return "Yield duel";
+                case "PlayManUp": return "Challenge " + PlayerName((int)action["target"]);
                 default: return "Continue";
             }
         }
@@ -502,22 +298,31 @@ namespace Catnight
         public void OpenMenu()
         {
             if (menu != null) return;
+            ClearPanel();
+            tablePanel = TablePanel.None;
             MenuOpen = true;
             boardHud.SetActive(false);
             diceHud.SetActive(false);
             table.ShowTargets(Array.Empty<JToken>());
-            menu = Rect("Menu veil", canvas, Vector2.zero, Vector2.one, new Color(Palette.Oak.r, Palette.Oak.g, Palette.Oak.b, .72f));
-            var panel = Panel("Menu panel", menu, new Vector2(.31f, .22f), new Vector2(.69f, .79f));
-            Text("Catnight", panel, new Vector2(.04f, .70f), new Vector2(.96f, .985f), 108, Palette.Brass, true).alignment = TextAnchor.MiddleCenter;
-            var options = Stack("Menu choices", panel, new Vector2(.13f, .06f), new Vector2(.87f, .72f));
-            menuStatus = Text("", panel, new Vector2(.08f, .01f), new Vector2(.92f, .10f), 19, Palette.Parchment);
-            menuStatus.alignment = TextAnchor.MiddleCenter;
-            Button("Play", options, () => NewGame(), 53, Look.Crimson);
-            if (File.Exists(SavePath)) Button("Continue saved match", options, ContinueSavedMatch);
-            if (AppliedActions > 0) Button("Return to match", options, CloseMenu);
-            Button("Watch a match", options, () => NewGame(true));
-            Button("How to play", options, OpenGuide);
-            Button("Quit", options, () => { Save(); Application.Quit(); }, 53, Look.Iron);
+            menu = Box("Menu backdrop", canvas, 0, 0, 1, 1);
+            TableImage(menu, new Color(.035f, .049f, .065f, .76f), true, false);
+            var panel = TablePanelFace("Main menu", menu, .32f, .20f, .68f, .80f);
+            TableText("Catnight", panel, .08f, .78f, .92f, .98f, 74, TableGold, TextAnchor.MiddleCenter, bodyFont);
+            TableText("Build, trade and settle the island", panel, .08f, .715f, .92f, .793f, 23, TableMuted, TextAnchor.MiddleCenter);
+            var choices = new List<(string label, Action action)>();
+            if (AppliedActions > 0) choices.Add(("Return to match", CloseMenu));
+            if (File.Exists(SavePath)) choices.Add(("Continue saved match", ContinueSavedMatch));
+            choices.Add(("New game", () => NewGame()));
+            choices.Add(("Watch a match", () => NewGame(true)));
+            choices.Add(("How to play", OpenGuide));
+            choices.Add(("Quit", () => { Save(); Application.Quit(); }));
+            for (int i = 0; i < choices.Count; i++)
+            {
+                float y = .594f - .092f * i;
+                var choice = choices[i];
+                TableButton(choice.label, panel, .142f, y, .858f, y + .077f, choice.action, accent: i == 0);
+            }
+            menuStatus = TableText("", panel, .08f, .016f, .92f, .122f, 18, TableWarning, TextAnchor.MiddleCenter, wrap: true);
         }
 
         public void OpenGuide()
@@ -525,11 +330,17 @@ namespace Catnight
             if (guide != null) return;
             var project = Resources.Load<YarnProject>("Guide/TableGuide");
             if (project == null) throw new InvalidOperationException("The table guide did not import.");
-            guide = Rect("Table guide", canvas, Vector2.zero, Vector2.one, Palette.Oak);
-            var panel = Sheet("Guide page", guide, new Vector2(.23f, .12f), new Vector2(.77f, .88f));
-            Text("How to play", panel, new Vector2(.07f, .83f), new Vector2(.93f, .96f), 46, Rubric, true);
-            var body = Text("", panel, new Vector2(.07f, .16f), new Vector2(.93f, .80f), 29, MapInk);
-            Button("Back", Stack("Guide controls", panel, new Vector2(.07f, .03f), new Vector2(.36f, .14f)), CloseGuide, 53, Look.Iron);
+            guideOpener = EventSystem.current?.currentSelectedGameObject?.GetComponent<UnityEngine.UI.Selectable>();
+            var underlay = menu != null ? menu.gameObject : boardHud;
+            guideUnderlay = underlay.GetComponent<CanvasGroup>() ?? underlay.AddComponent<CanvasGroup>();
+            guideUnderlay.interactable = false;
+            table.ShowTargets(Array.Empty<JToken>());
+            guide = Box("Table guide", canvas, 0, 0, 1, 1);
+            TableImage(guide, TableBase, true, false);
+            var panel = TablePanelFace("Guide page", guide, .17f, .08f, .83f, .92f);
+            TableText("How to play", panel, .065f, .845f, .935f, .967f, 55, TableGold, font: bodyFont);
+            var body = TableText("", panel, .065f, .142f, .935f, .84f, 26, TableInk, TextAnchor.UpperLeft, wrap: true);
+            TableButton("Back", panel, .065f, .038f, .27f, .11f, CloseGuide);
             var presenter = guide.gameObject.AddComponent<TableGuide>();
             presenter.ShowLine = line => body.text += (body.text.Length == 0 ? "" : "\n\n") + line;
             var guideRunner = guide.gameObject.AddComponent<DialogueRunner>();
@@ -544,6 +355,11 @@ namespace Catnight
             guide.gameObject.SetActive(false);
             Destroy(guide.gameObject);
             guide = null;
+            if (guideUnderlay != null) guideUnderlay.interactable = true;
+            guideUnderlay = null;
+            if (!MenuOpen) Refresh();
+            if (guideOpener != null && guideOpener.IsInteractable()) guideOpener.Select();
+            guideOpener = null;
         }
 
         private void CloseMenu()
@@ -567,6 +383,12 @@ namespace Catnight
             try
             {
                 coast.Build(readInput);
+                var panel = TablePanelFace("Coast HUD", canvas, .755f, .035f, .982f, .139f);
+                Bounds((RectTransform)diceHud.transform, new Vector2(.018f, .035f), new Vector2(.17f, .089f));
+                coastHud = (RectTransform)panel.parent;
+                coastArea = TableText("", panel, .06f, .50f, .94f, .95f, 26, TableGold, TextAnchor.MiddleCenter, bold: true);
+                coastAction = TableText("", panel, .06f, .08f, .94f, .47f, 22, TableInk, TextAnchor.MiddleCenter);
+                RefreshCoastHud();
                 if (readInput) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
                 return coast;
             }
@@ -585,30 +407,47 @@ namespace Catnight
             coast.gameObject.SetActive(false);
             Destroy(coast.gameObject);
             coast = null;
+            if (coastHud != null) Destroy(coastHud.gameObject);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             table.Show(true);
+            PlaceTableDice();
             boardHud.SetActive(true);
             nextBot = Time.unscaledTime + .7f;
+        }
+
+        private void RefreshCoastHud()
+        {
+            var walker = coast.Walker;
+            coastArea.text = coast.AreaName;
+            coastAction.text = walker.IsMounted ? (walker.CanDismount ? "E  Dismount · Shift  Gallop" : "Slow down to dismount") :
+                walker.CanMount ? "E  Mount horse" : "Esc  Return to table";
         }
 
         private void Update()
         {
             if (Match == null) return;
+            var keyboard = Keyboard.current;
             if (coast != null)
             {
-                if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) LeaveCoast();
+                if (keyboard?.escapeKey.wasPressedThisFrame == true) LeaveCoast();
+                else RefreshCoastHud();
                 return;
             }
-            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            if (keyboard?.escapeKey.wasPressedThisFrame == true)
             {
                 if (guide != null) CloseGuide();
                 else if (MenuOpen) CloseMenu();
+                else if (tablePanel != TablePanel.None) ClosePanel();
+                else if (category != "") { category = ""; Refresh(); }
                 else OpenMenu();
+                return;
             }
-            if (MenuOpen || (string)Match.State["phase"]["kind"] == "ended") return;
+            if (keyboard?.tabKey.wasPressedThisFrame == true)
+                MoveTableFocus(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed);
+            if (MenuOpen || guide != null || (string)Match.State["phase"]["kind"] == "ended") return;
             if (Time.unscaledTime >= nextBot && (string)Match.State["players"][Match.Actor]["kind"] == "bot") Dispatch(Match.Suggest());
-            if (Keyboard.current?.spaceKey.wasPressedThisFrame == true && (string)Match.State["players"][Match.Actor]["kind"] == "human")
+            if (tablePanel == TablePanel.None && category == "" && keyboard?.spaceKey.wasPressedThisFrame == true && (string)Match.State["players"][Match.Actor]["kind"] == "human")
             {
                 var action = Match.Legal.FirstOrDefault(x => (string)x["type"] == "RollDice" || (string)x["type"] == "EndTurn");
                 if (action != null) Dispatch(action);
@@ -619,6 +458,8 @@ namespace Catnight
         {
             Match?.Dispose(); Match = null;
             foreach (var sprite in sprites) Destroy(sprite);
+            if (roundedTexture != null) Destroy(roundedTexture);
+            if (ledgerIconAtlas != null) Destroy(ledgerIconAtlas);
         }
     }
 }

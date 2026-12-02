@@ -1,6 +1,7 @@
 param(
   [int]$TimeoutSeconds = 120,
   [switch]$Visible,
+  [switch]$HighResCapture,
   [ValidatePattern('^[A-Za-z0-9_-]{1,32}$')][string]$BuildName = 'Windows',
   [ValidateRange(640, 7680)][int]$Width = 1440,
   [ValidateRange(480, 4320)][int]$Height = 810
@@ -13,6 +14,7 @@ $output = Join-Path $root ('Saved/Smoke-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
 New-Item -ItemType Directory -Path $output | Out-Null
 $log = Join-Path $output 'player.log'
 $arguments = @('-screen-fullscreen', '0', '-screen-width', "$Width", '-screen-height', "$Height", '-catnightSmoke', '-catnightSmokeOutput', ('"{0}"' -f $output), '-logFile', ('"{0}"' -f $log))
+if ($HighResCapture) { $arguments += '-catnightHighResCapture' }
 $windowStyle = if ($Visible) { 'Normal' } else { 'Hidden' }
 $process = Start-Process -FilePath $player -ArgumentList $arguments -WorkingDirectory (Split-Path $player) -WindowStyle $windowStyle -PassThru
 if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {

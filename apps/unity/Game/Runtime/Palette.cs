@@ -13,6 +13,13 @@ namespace Catnight
         public static readonly Color Crimson = Hex("#943E38");
         public static readonly Color Sea = Hex("#218F9A");
         public static readonly Color[] Players = { Hex("#B84A3C"), Hex("#589BAE"), Hex("#EEE0BC"), Hex("#D98B3F") };
+
+        internal static void AddGroundDetail(Material material)
+        {
+            material.SetFloat("_GroundDetail", 1);
+            foreach (string layer in new[] { "Grass", "Soil", "Rock", "Sand" })
+                material.SetTexture("_" + layer + "Detail", Resources.Load<Texture2D>("Generated/Textures/ground-" + layer.ToLowerInvariant()));
+        }
         // Seat colours by the engine key (violet is shown as orange).
         public static Color Player(string key)
         {

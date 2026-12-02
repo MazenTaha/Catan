@@ -34,19 +34,42 @@ Json Error(const std::string& code, const std::string& message) {
   return Json::Object().Set("ok", false).Set("error", Json::Object().Set("code", code).Set("message", message));
 }
 
+Json BuildPrices() {
+  const std::pair<const char*, CostKey> items[] = {
+      {"BuildCauseway", CostKey::Causeway}, {"BuildOutpost", CostKey::Outpost},
+      {"BuildCitadel", CostKey::Citadel}, {"BuyOmen", CostKey::Omen},
+  };
+  Json prices = Json::Object();
+  for (const auto& [action, item] : items) {
+    Json resources = Json::Object();
+    for (Resource key : kResources) {
+      int count = Cost(item).Get(key);
+      if (count > 0) resources.Set(Name(key), count);
+    }
+    prices.Set(action, std::move(resources));
+  }
+  return prices;
+}
+
 Json Snapshot(int64_t id, const Session& session, Json events = Json::Array()) {
   const auto& state = session.state;
   Json legal = Json::Array();
   for (const auto& action : LegalActions(state)) legal.Push(ActionToJson(action));
   Json scores = Json::Array();
-  for (size_t p = 0; p < state.players.size(); p++)
+  Json bankRates = Json::Array();
+  for (size_t p = 0; p < state.players.size(); p++) {
     scores.Push(VictoryPoints(state, static_cast<int>(p), state.phase.kind == PhaseKind::Ended));
+    Json rates = Json::Array();
+    for (int rate : BankRates(state, static_cast<int>(p))) rates.Push(rate);
+    bankRates.Push(std::move(rates));
+  }
   auto stateJson = StateToJson(state);
   const auto stateHash = GoldenHash(stateJson.Canonical());
   const auto eventHash = GoldenHash(events.Canonical());
   return Json::Object().Set("ok", true).Set("session", id).Set("state", std::move(stateJson))
       .Set("stateHash", stateHash).Set("eventHash", eventHash)
-      .Set("actor", ActiveActor(state)).Set("scores", std::move(scores))
+      .Set("actor", ActiveActor(state)).Set("scores", std::move(scores)).Set("bankRates", std::move(bankRates))
+      .Set("buildPrices", BuildPrices())
       .Set("legal", std::move(legal)).Set("events", std::move(events));
 }
 

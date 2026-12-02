@@ -22,6 +22,7 @@ namespace Catnight
             {
                 root = Resources.Load<GameObject>("Generated/Board/" + family);
                 families[family] = root;
+                if (root != null) FilterMiniatureTextures(root);
             }
             Transform found = null;
             if (root != null)
@@ -29,6 +30,22 @@ namespace Catnight
                     if (child.name == name && child.GetComponent<MeshFilter>() != null) { found = child; break; }
             models[key] = found;
             return found;
+        }
+
+        private static void FilterMiniatureTextures(GameObject root)
+        {
+            var materials = new HashSet<Material>();
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    if (material == null || !materials.Add(material)) continue;
+                    foreach (string property in material.GetTexturePropertyNames())
+                    {
+                        if (!(material.GetTexture(property) is Texture2D texture) || texture.mipmapCount <= 1) continue;
+                        texture.filterMode = FilterMode.Trilinear;
+                        texture.anisoLevel = Mathf.Max(texture.anisoLevel, 8);
+                    }
+                }
         }
 
         /// <summary>Places a model with its height (or, for a footprint, its widest side) equal to size.</summary>

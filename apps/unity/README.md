@@ -36,13 +36,20 @@ before creating a session. Dispose each managed session when its match closes.
 2. Open `Project` in Unity 6.3.29f1, open `Assets/Catnight/Table.unity`, and press Play.
    Click marked points on the table to place settlements and roads. Use Space to roll
    or end a turn, right-drag to rotate and scroll to zoom.
+   Harbor Ledger places standings above the board, your hand and awards below it,
+   and turn controls and live bank stock on the right. **Bank** previews the exchange
+   rate for each resource. **Player trade** handles offers and counteroffers.
    Choose **Explore the coast** during a match. Use WASD or arrows to walk, Shift to
-   sprint, Ctrl or C to crouch, and the mouse to look. Escape returns to the same match.
+   sprint, Ctrl or C to crouch, and the mouse to look. Press E beside either horse
+   to mount. Hold Shift to gallop and slow down before dismounting with E.
+   The trails connect the village, sheep pasture, woodland, ridge and pier.
+   Escape returns to the same match.
 3. Use **Catnight → Build Windows player** in the Editor, or close the Editor and run
    `apps/unity/Tools/build-windows.ps1` with the Unity CLI on PATH. The development
    build is written to `Builds/Windows/Catnight.exe`. The preview uses Vulkan.
 4. Run `apps/unity/Tools/run-smoke.ps1 -Visible` to check a complete bot match,
-   save recovery and, when the knight is staged, the coastal routes. Use
+   the bank at all three rates, a player trade and counteroffer, save recovery,
+   and the coastal routes when the knight is staged. Use
    `-Width 1280 -Height 720` for a smaller window. Each run writes its own save,
    screenshots and report under `Saved/`.
 

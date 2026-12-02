@@ -14,7 +14,7 @@ $fonts = Join-Path $generated 'Fonts'
 $cards = Join-Path $generated 'Cards'
 $textures = Join-Path $generated 'Textures'
 New-Item -ItemType Directory -Force $art, $fonts, $cards, $textures | Out-Null
-foreach ($model in @('CoastalCottage', 'HearthOak', 'BlossomTree', 'StoneWall', 'SlateOutcrop', 'PavingStone')) {
+foreach ($model in @('CoastalCottage', 'HearthOak', 'BlossomTree', 'StoneWall', 'SlateOutcrop', 'PavingStone', 'CoastSheep')) {
   $source = Join-Path $repo "apps/catnight/SourceArt/Coast/$model.fbx"
   if (-not (Test-Path -LiteralPath $source)) { throw "Missing $model.fbx; use -Rebuild to generate the original art." }
   Copy-Item -LiteralPath $source -Destination (Join-Path $art "$model.fbx")
@@ -41,6 +41,10 @@ foreach ($name in @('wood', 'clay', 'wool', 'grain', 'ore', 'warden', 'relic', '
 foreach ($name in @('oak-tile', 'parchment', 'stone-wall-tile', 'vellum')) {
   Copy-Item -LiteralPath (Join-Path $kit "textures/$name.png") -Destination (Join-Path $textures "$name.png")
 }
+foreach ($surface in @('grass', 'soil', 'rock', 'sand')) {
+  $name = "ground-$surface.jpg"
+  Copy-Item -LiteralPath (Join-Path $repo "apps/web/public/textures/$name") -Destination (Join-Path $textures $name)
+}
 # The rest of the Hall & Chart kit the table's panels are drawn with: arms, bone dice and ornaments.
 $hall = Join-Path $generated 'Hall'
 New-Item -ItemType Directory -Force $hall | Out-Null
@@ -48,4 +52,4 @@ Copy-Item -Path (Join-Path $kit 'arms/*.png'), (Join-Path $kit 'dice/*.png') -De
 foreach ($name in @('ribbon-title', 'ribbon-label', 'wax-seal', 'wax-seal-small', 'iron-corner', 'roundel', 'crest', 'scale-bar-meter')) {
   Copy-Item -LiteralPath (Join-Path $kit "ornaments/$name.png") -Destination (Join-Path $hall "$name.png")
 }
-Write-Host 'Staged six original coastal models and the Hall & Chart fonts.'
+Write-Host 'Staged the original coastal models, sheep, ground textures and Hall & Chart art.'

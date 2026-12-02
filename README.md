@@ -1,6 +1,6 @@
 # Catan Night
 
-Native Unreal production now follows the [Catnight quality plan](docs/CATNIGHT_QUALITY_PLAN.md): one complete, reviewed player experience before broader island expansion. The browser remains the rules reference.
+Catnight's native desktop version is moving to Unity. See the [Unity preview instructions](apps/unity/README.md) and [migration plan](docs/UNITY_MIGRATION.md). The browser remains the rules reference, and the Unreal prototype documents the earlier work on the war table and island.
 
 A moonlit take on the classic island trading game: collect Lumber, Brick, Wool, Grain and Ore, build roads, settlements and cities, and play development cards. 3–4 players: friends online with a room code, bots, or friends sharing one device. First to 10 victory points wins.
 

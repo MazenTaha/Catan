@@ -1,0 +1,7 @@
+{
+  "name": "Catnight.Editor",
+  "rootNamespace": "Catnight.Editor",
+  "references": ["Catnight.Game"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

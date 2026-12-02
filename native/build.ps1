@@ -4,6 +4,7 @@
 param(
   [switch]$Test,
   [switch]$Debug,
+  [switch]$UnityPlugin,
   [string]$TestArgs = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -38,17 +39,22 @@ $env:LIB = "$msvc\lib\x64;$($sdk.Root)\Lib\$v\ucrt\x64;$($sdk.Root)\Lib\$v\um\x6
 # /fp:precise without contraction keeps doubles bit-identical to JavaScript (bots compare scores).
 [string[]]$opt = if ($Debug) { '/Od', '/Zi' } else { '/O2' }
 $sources = @(Get-ChildItem (Join-Path $rules 'Private') -Filter *.cpp | Where-Object { $_.Name -notlike '*Module.cpp' } | ForEach-Object FullName)
-$sources += Join-Path $PSScriptRoot 'tests/main.cpp'
-$exe = Join-Path $out 'catnight_tests.exe'
+if ($UnityPlugin) {
+  $sources += Join-Path $PSScriptRoot 'unity/bridge.cpp'
+} else {
+  $sources += Join-Path $PSScriptRoot 'tests/main.cpp'
+}
+$exe = Join-Path $out $(if ($UnityPlugin) { 'CatnightRulesUnity.dll' } else { 'catnight_tests.exe' })
+$abiFlags = if ($UnityPlugin) { @('/LD', '/EHsc') } else { @('/EHs-c-', '/D_HAS_EXCEPTIONS=0') }
 Push-Location $out
 try {
-  & cl.exe /nologo /std:c++20 /EHs-c- /D_HAS_EXCEPTIONS=0 /fp:precise /W4 /WX /permissive- /Zc:__cplusplus /utf-8 @opt `
+  & cl.exe /nologo /std:c++20 @abiFlags /fp:precise /W4 /WX /permissive- /Zc:__cplusplus /utf-8 @opt `
     /I (Join-Path $rules 'Public') $sources /Fe:$exe /link /nologo
   if ($LASTEXITCODE -ne 0) { throw "build failed ($LASTEXITCODE)" }
 } finally { Pop-Location }
 Write-Host "built $exe"
 
-if ($Test) {
+if ($Test -and -not $UnityPlugin) {
   Push-Location $repo
   try {
     & $exe @($TestArgs -split ' ' | Where-Object { $_ })

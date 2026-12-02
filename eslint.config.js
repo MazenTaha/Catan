@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default tseslint.config(
-  { ignores: ['**/dist', '**/dist-perf', '**/perf-results', '**/coverage', '**/node_modules', '**/test-results', '**/playwright-report', 'apps/unreal*/WebGame', 'apps/unreal*/Packaged', 'apps/unreal*/Saved', 'design/**'] },
+  { ignores: ['**/dist', '**/dist-perf', '**/perf-results', '**/coverage', '**/node_modules', '**/test-results', '**/playwright-report', 'apps/unreal*/WebGame', 'apps/unreal*/Packaged', 'apps/unreal*/Saved', 'apps/unity/Project/Library/**', 'apps/unity/Project/Temp/**', 'apps/unity/Saved/**', 'apps/unity/Builds/**', 'apps/unity/Validation/**', 'design/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

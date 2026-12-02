@@ -1,0 +1,6 @@
+{
+  "name": "Catnight.Game",
+  "rootNamespace": "Catnight",
+  "references": ["UnityEngine.UI", "Unity.InputSystem", "Unity.Cinemachine", "YarnSpinner.Unity"],
+  "autoReferenced": true
+}

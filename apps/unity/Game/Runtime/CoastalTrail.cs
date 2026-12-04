@@ -23,7 +23,7 @@ namespace Catnight
         private static readonly Color Sand = Palette.Hex("#D6BA7E").linear;
         private static readonly Color Rock = Palette.Hex("#8F8673").linear;
         private readonly List<Material> materials = new List<Material>();
-        private Mesh terrain;
+        private Mesh terrain, creekWater;
         private Light previousSun;
         private Color skyBefore, equatorBefore, groundBefore, fogColorBefore;
         private bool wasFogged;
@@ -31,14 +31,42 @@ namespace Catnight
         private FogMode fogModeBefore;
         public CoastWalker Walker { get; private set; }
         public Vector3 VillageStart { get; private set; }
+        /// <summary>The reworked models along the walk, or null when they are not staged.</summary>
+        public CoastScenery Scenery { get; private set; }
 
-        private static float Shore(float x) => -24f + 2.8f * Mathf.Sin(x * .09f) + 1.1f * Mathf.Sin(x * .27f);
+        /// <summary>Fixed views over each part of the walk, for screenshots: eye and target.</summary>
+        public static readonly (string name, Vector3 eye, Vector3 target)[] Views =
+        {
+            ("overview", new Vector3(8, 105, -62), new Vector3(8, 0, 10)),
+            ("village", new Vector3(-16, 7, -20), new Vector3(4, 2, 4)),
+            ("square", new Vector3(-8, 3.2f, -8), new Vector3(0, 1.5f, 0)),
+            ("farm", new Vector3(26, 9, -24), new Vector3(42, 3, -4)),
+            ("harbour", new Vector3(-2, 6, -14), new Vector3(-10, 0, -36)),
+            ("hall", new Vector3(-17, 10.5f, 19), new Vector3(-17, 1.5f, 30)),
+            ("hall-inside", new Vector3(-17, 2.0f, 26.6f), new Vector3(-17, 1.7f, 35)),
+            ("yard-pasture", new Vector3(-10, 6, 5), new Vector3(-6, 1.5f, 28)),
+            ("creek", new Vector3(-22, 5, 10), new Vector3(-32, 1, 26)),
+            ("woods", new Vector3(-30, 6, -4), new Vector3(-46, 2, 12)),
+            ("mine", new Vector3(22, 12, 24), new Vector3(29, 6, 40)),
+        };
+
+        internal static float Shore(float x) => -24f + 2.8f * Mathf.Sin(x * .09f) + 1.1f * Mathf.Sin(x * .27f);
+
+        /// <summary>The creek's centre line: it runs from the hills west of the village to the sea.</summary>
+        internal static float CreekX(float z) => -33f + 3.5f * Mathf.Sin(z * .09f);
+
+        private static float CreekDepth(float x, float z)
+        {
+            float fade = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(56f, 48f, z));
+            float across = (x - CreekX(z)) / 1.7f;
+            return 1.2f * fade * Mathf.Exp(-across * across);
+        }
 
         public static float Height(float x, float z)
         {
             float ridge = Mathf.Exp(-Mathf.Pow((x - 42f) / 21f, 2f) - Mathf.Pow((z - 43f) / 20f, 2f));
             float hummocks = Mathf.PerlinNoise(x * .034f + 22f, z * .034f + 17f);
-            float inland = .22f + hummocks * .54f + ridge * 10.6f;
+            float inland = .22f + hummocks * .54f + ridge * 10.6f - (CoastScenery.Available ? CreekDepth(x, z) : 0);
             float edge = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-6, 3.4f, z - Shore(x)));
             return Mathf.Lerp(-3.3f, inland, edge);
         }
@@ -58,8 +86,23 @@ namespace Catnight
             return best;
         }
 
-        private static float DistanceToPath(Vector2 point) =>
+        internal static float DistanceToPath(Vector2 point) =>
             Mathf.Min(DistanceToRoute(point, VillageToLookout), DistanceToRoute(point, VillageToLanding));
+
+        internal static Vector2 NearestOnPath(Vector2 point)
+        {
+            Vector2 best = point;
+            float bestDistance = float.PositiveInfinity;
+            foreach (var route in new[] { VillageToLookout, VillageToLanding })
+                for (int i = 1; i < route.Length; i++)
+                {
+                    Vector2 a = route[i - 1], ab = route[i] - a;
+                    Vector2 nearest = a + ab * Mathf.Clamp01(Vector2.Dot(point - a, ab) / ab.sqrMagnitude);
+                    float distance = Vector2.Distance(point, nearest);
+                    if (distance < bestDistance) { bestDistance = distance; best = nearest; }
+                }
+            return best;
+        }
 
         public void Build(bool playerInput = true)
         {
@@ -67,7 +110,13 @@ namespace Catnight
             CreateLight();
             CreateTerrain();
             CreateWater();
-            CreateVillage();
+            if (CoastScenery.Available)
+            {
+                CreateCreekWater();
+                Scenery = new CoastScenery(this, transform);
+                Scenery.Build();
+            }
+            else CreateVillage();
             CreateLanding();
             CreateLookout();
             Physics.SyncTransforms();
@@ -137,6 +186,7 @@ namespace Catnight
                 color = Color.Lerp(color, Rock, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(5.5f, 10.2f, vertices[cell].y)) * .65f);
                 color = Color.Lerp(Sand, color, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-1.3f, 7.3f, z - Shore(x))));
                 float distance = DistanceToPath(new Vector2(x, z));
+                if (CoastScenery.Available) color = Color.Lerp(color, ShadeMoss * .62f, Mathf.Clamp01(CreekDepth(x, z) / 1.2f) * .75f);
                 colors[cell] = Color.Lerp(color, PathColor * (.86f + field * .23f), 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1.05f, 2.2f, distance)));
                 colors[cell].a = 1;
                 if (column == width - 1 || row == depth - 1) continue;
@@ -180,7 +230,7 @@ namespace Catnight
             water.GetComponent<Renderer>().sharedMaterial = material;
         }
 
-        private GameObject Model(string name, Vector2 point, float yaw, float scale)
+        internal GameObject Model(string name, Vector2 point, float yaw, float scale)
         {
             var instance = new GameObject(name);
             instance.transform.SetParent(transform, false);
@@ -222,7 +272,7 @@ namespace Catnight
             }
         }
 
-        private Material Surface(Color color)
+        internal Material Surface(Color color)
         {
             var material = new Material(Resources.Load<Material>("TableSurface")) { color = color };
             material.SetFloat("_Smoothness", .20f);
@@ -230,7 +280,7 @@ namespace Catnight
             return material;
         }
 
-        private GameObject Box(string name, Vector3 point, Vector3 dimensions, Material surface, bool block = true)
+        internal GameObject Box(string name, Vector3 point, Vector3 dimensions, Material surface, bool block = true)
         {
             var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = name;
@@ -240,6 +290,37 @@ namespace Catnight
             box.GetComponent<Renderer>().sharedMaterial = surface;
             if (!block) Destroy(box.GetComponent<Collider>());
             return box;
+        }
+
+        private void CreateCreekWater()
+        {
+            // A strip of water along the creek bed, falling with it to the sea.
+            var vertices = new List<Vector3>();
+            var indices = new List<int>();
+            for (float z = 51; z > -30; z -= 1)
+            {
+                float x = CreekX(z), y = Height(x, z) + .5f;
+                if (y < -.36f) break;
+                vertices.Add(new Vector3(x - 1.25f, y, z));
+                vertices.Add(new Vector3(x + 1.25f, y, z));
+                int n = vertices.Count;
+                if (n < 4) continue;
+                indices.AddRange(new[] { n - 4, n - 2, n - 3, n - 3, n - 2, n - 1 });
+            }
+            var mesh = new Mesh { name = "Creek water" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            var creek = new GameObject("Creek", typeof(MeshFilter), typeof(MeshRenderer));
+            creek.transform.SetParent(transform, false);
+            creek.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var material = new Material(Resources.Load<Shader>("Rendering/BoardWater"));
+            material.SetColor("_Shallows", Palette.Hex("#5AA6A0"));
+            material.SetColor("_Deep", Palette.Hex("#2D6E7E"));
+            material.SetColor("_Foam", Palette.Hex("#B9DAD0"));
+            materials.Add(material);
+            creek.GetComponent<MeshRenderer>().sharedMaterial = material;
+            creekWater = mesh;
         }
 
         private void CreateLanding()
@@ -276,6 +357,7 @@ namespace Catnight
             RenderSettings.fogDensity = fogDensityBefore;
             RenderSettings.fogMode = fogModeBefore;
             if (terrain != null) Destroy(terrain);
+            if (creekWater != null) Destroy(creekWater);
             foreach (var material in materials) Destroy(material);
         }
     }

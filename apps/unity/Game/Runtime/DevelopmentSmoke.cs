@@ -130,6 +130,25 @@ namespace Catnight
             Require(Time.frameCount > 20, "Game frames did not advance.");
         }
 
+        /// <summary>Screenshots of each part of the walk from fixed views (the follow camera paused).</summary>
+        private IEnumerator Tour(CoastalTrail coast)
+        {
+            var camera = coast.GetComponentInChildren<Camera>();
+            var brain = camera.GetComponent<Unity.Cinemachine.CinemachineBrain>();
+            brain.enabled = false;
+            bool fog = RenderSettings.fog;
+            foreach (var (name, eye, target) in CoastalTrail.Views)
+            {
+                RenderSettings.fog = fog && name != "overview";
+                camera.transform.SetPositionAndRotation(coast.transform.TransformPoint(eye),
+                    Quaternion.LookRotation(coast.transform.TransformDirection(target - eye)));
+                for (int i = 0; i < 3; i++) yield return null;
+                yield return Capture("walk-" + name);
+            }
+            RenderSettings.fog = fog;
+            brain.enabled = true;
+        }
+
         private IEnumerator ExerciseCoast(CatnightApp app)
         {
             string matchHash = (string)app.Match.Snapshot["stateHash"];
@@ -166,6 +185,12 @@ namespace Catnight
                 Mathf.Abs(walker.transform.position.y - summit.y) < .3f,
                 "The uphill trail did not support the running knight.");
             yield return Capture("coast-uphill");
+            if (coast.Scenery != null)
+            {
+                var missing = CoastScenery.All.Where(x => !coast.Scenery.Used.Contains(x)).ToArray();
+                Require(missing.Length == 0, "Reworked models missing from the walk: " + string.Join(", ", missing));
+                yield return Tour(coast);
+            }
             app.LeaveCoast();
             yield return null;
             Require((string)app.Match.Snapshot["stateHash"] == matchHash, "The match changed while exploring.");

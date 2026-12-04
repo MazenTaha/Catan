@@ -1,4 +1,5 @@
-param([switch]$Rebuild, [string]$Blender = 'E:/Blender/blender.exe')
+param([switch]$Rebuild, [string]$Blender = 'E:/Blender/blender.exe',
+  [string]$Rework = 'E:/Catan_art_obj/models/clean')
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 if ($Rebuild) {
@@ -47,5 +48,16 @@ New-Item -ItemType Directory -Force $hall | Out-Null
 Copy-Item -Path (Join-Path $kit 'arms/*.png'), (Join-Path $kit 'dice/*.png') -Destination $hall
 foreach ($name in @('ribbon-title', 'ribbon-label', 'wax-seal', 'wax-seal-small', 'iron-corner', 'roundel', 'crest', 'scale-bar-meter')) {
   Copy-Item -LiteralPath (Join-Path $kit "ornaments/$name.png") -Destination (Join-Path $hall "$name.png")
+}
+# The reworked models (docs/MODEL_REWORK.md): the owner's concept art turned to 3D and cleaned
+# (metres, base-centre origin, front +Z), named <row>_<name>.glb. The coastal walk places them.
+$reworked = Join-Path $generated 'Rework'
+if (Test-Path -LiteralPath $Rework) {
+  New-Item -ItemType Directory -Force $reworked | Out-Null
+  $staged = Get-ChildItem -LiteralPath $Rework -Filter '*.glb' -File
+  foreach ($model in $staged) { Copy-Item -LiteralPath $model.FullName -Destination (Join-Path $reworked $model.Name) }
+  Write-Host "Staged $($staged.Count) reworked models from $Rework."
+} else {
+  Write-Warning "No reworked models at $Rework; the coastal walk falls back to the original models."
 }
 Write-Host 'Staged six original coastal models and the Hall & Chart fonts.'

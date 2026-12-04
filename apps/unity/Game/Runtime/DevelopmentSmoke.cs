@@ -189,6 +189,8 @@ namespace Catnight
             {
                 var missing = CoastScenery.All.Where(x => !coast.Scenery.Used.Contains(x)).ToArray();
                 Require(missing.Length == 0, "Reworked models missing from the walk: " + string.Join(", ", missing));
+                if (Environment.GetCommandLineArgs().Contains("-catnightPlaytest"))
+                    yield return DevelopmentPlaytest.Run(coast, output, Capture);
                 yield return Tour(coast);
             }
             app.LeaveCoast();

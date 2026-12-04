@@ -170,6 +170,15 @@ namespace Catnight
             controller.center = Vector3.up * (height / 2);
         }
 
+        /// <summary>Turns the knight and the follow camera to a heading (degrees) and camera pitch.</summary>
+        public void Face(float heading, float cameraPitch)
+        {
+            yaw = Mathf.Repeat(heading, 360);
+            pitch = Mathf.Clamp(cameraPitch, -28f, 63f);
+            body.rotation = Quaternion.Euler(0, yaw, 0);
+            view.rotation = Quaternion.Euler(pitch, yaw, 0);
+        }
+
         public void ResetPosition(Vector3 position)
         {
             controller.enabled = false;

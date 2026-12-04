@@ -8,14 +8,15 @@ namespace Catnight
 {
     public sealed class CoastalTrail : MonoBehaviour
     {
-        private static readonly Vector2[] VillageToLookout =
+        internal static readonly Vector2[] VillageToLookout =
         {
             new Vector2(-20,-7), new Vector2(-6,4), new Vector2(10,10), new Vector2(25,20),
             new Vector2(35,25), new Vector2(55,25), new Vector2(55,40), new Vector2(37,40)
         };
-        private static readonly Vector2[] VillageToLanding =
+        // Onto the landing deck at its landward end, level with the sand (its side stands too high to step up).
+        internal static readonly Vector2[] VillageToLanding =
         {
-            new Vector2(-6,4), new Vector2(-6,-19), new Vector2(-22,-27), new Vector2(-22,-41)
+            new Vector2(-6,4), new Vector2(-6,-19), new Vector2(-22,-23), new Vector2(-22,-41)
         };
         private static readonly Color Grass = Palette.Hex("#6C8946").linear;
         private static readonly Color ShadeMoss = Palette.Hex("#48623F").linear;

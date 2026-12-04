@@ -12,8 +12,6 @@ import type {
   Terrain,
 } from '@hexfall/engine';
 
-export const GAME_NAME = 'Catan Night';
-
 export const RESOURCE_NAME: Record<Resource, string> = {
   wood: 'Lumber',
   clay: 'Brick',

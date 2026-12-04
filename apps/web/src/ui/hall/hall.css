@@ -9,7 +9,6 @@
   --font-title: 'UnifrakturCook', 'IM Fell English SC', serif;
   --font-label: 'IM Fell English SC', Georgia, serif;
   --font-body: 'IM Fell DW Pica', Georgia, serif;
-  --font-body-sc: 'IM Fell DW Pica SC', Georgia, serif;
 
   --fs-hero: 96px;
   --fs-h1: 62px;
@@ -150,9 +149,6 @@ html body {
 }
 .hc-body {
   font-family: var(--font-body);
-}
-.hc-sc {
-  font-family: var(--font-body-sc);
 }
 .hc-num {
   font-family: var(--font-body);
@@ -507,8 +503,7 @@ html body {
   color: var(--on-dark);
 }
 
-.hc-scope :is(button, a, input, select, textarea, [tabindex]):focus-visible,
-.hc-focus:focus-visible {
+.hc-scope :is(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: none;
   border-radius: var(--radius-btn);
   box-shadow: var(--focus-ring);
@@ -960,14 +955,6 @@ button.hc-banner:active:not(:disabled) {
   border: 1px solid var(--ink);
   border-bottom-width: 2.5px;
   border-radius: 2px;
-}
-.hc-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
 }
 @keyframes hc-turn {
   to { transform: rotate(360deg); }

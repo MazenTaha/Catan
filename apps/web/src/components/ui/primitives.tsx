@@ -215,44 +215,6 @@ export function IconButton({
   );
 }
 
-/** Circular progress (0–1) with content in the middle. */
-export function ProgressRing({
-  value,
-  size = 44,
-  stroke = 4,
-  color = 'var(--rubric)',
-  children,
-}: {
-  value: number;
-  size?: number;
-  stroke?: number;
-  color?: string;
-  children?: ReactNode;
-}) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const v = Math.max(0, Math.min(1, value));
-  return (
-    <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(58,38,20,0.25)" strokeWidth={stroke} />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth={stroke}
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - v)}
-          style={{ transition: 'stroke-dashoffset 600ms cubic-bezier(0.2,0.8,0.2,1)' }}
-        />
-      </svg>
-      <span className="relative">{children}</span>
-    </span>
-  );
-}
-
 /** Small-caps tabs inside a panel; the selected one is underlined in red ink. */
 export function SegmentedTabs<T extends string>({
   items,

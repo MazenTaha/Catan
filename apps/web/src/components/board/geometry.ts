@@ -101,14 +101,6 @@ export function harborGeometry(h: Harbor) {
   return { ...e, badge, nx, ny };
 }
 
-export function hexVerticesOf(hex: number): VertexId[] {
-  return topo.hexVertices[hex];
-}
-
-export function vertexHexesOf(v: VertexId): number[] {
-  return topo.vertexHexes[v];
-}
-
 export { topo };
 
 export function playersAdjacentToHex(board: Board, buildings: Record<string, { owner: number }>, hex: number) {

@@ -196,18 +196,7 @@ export function activeActor(s: GameState): number {
   return s.currentPlayer;
 }
 
-export function isBotSeat(s: GameState, player: number): boolean {
-  return s.players[player]?.kind === 'bot';
-}
-
 export function privacyEnabled(s: GameState): boolean {
   if (s.config.privacy !== undefined) return s.config.privacy;
   return s.players.filter((p) => p.kind === 'human').length >= 2;
-}
-
-export function supplyFor(p: PlayerState, kind: CostKey): number {
-  if (kind === 'causeway') return p.supply.causeways;
-  if (kind === 'outpost') return p.supply.outposts;
-  if (kind === 'citadel') return p.supply.citadels;
-  return Infinity;
 }

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
-import { RESOURCES, activeActor, emptyCounts, handTotal, hasAtLeast, totalCards, type GameState, type Resource, type ResourceCounts } from '@hexfall/engine';
+import { RESOURCES, emptyCounts, handTotal, hasAtLeast, totalCards, type GameState, type Resource, type ResourceCounts } from '@hexfall/engine';
 import { Icon } from '../../art/icons/Icon';
 import { OMEN_NAME, OMEN_TEXT, RESOURCE_NAME } from '../../lexicon';
 import { prefersReducedMotion, useStore } from '../../state/store';
@@ -417,8 +417,4 @@ export function ConfirmNewModal() {
       </div>
     </Modal>
   );
-}
-
-export function needsDiscard(state: GameState, seat: number) {
-  return state.phase.kind === 'discard' && activeActor(state) === seat && state.handoff === null;
 }

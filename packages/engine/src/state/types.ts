@@ -313,8 +313,6 @@ export type GameEvent =
   | { type: 'DuelStarted'; challenger: number; target: number }
   | { type: 'DuelEnded'; winner: number; loser: number; yielded: boolean };
 
-export type GameEventType = GameEvent['type'];
-
 // ---------------------------------------------------------------- Errors
 
 export type GameErrorCode =

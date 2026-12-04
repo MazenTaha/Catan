@@ -5,7 +5,7 @@ Orientation for AI coding agents. Read this first, then `README.md` (player/run 
 
 ## 1. What this is
 
-**Catan Night** is a browser game: a faithful, original-art take on the base Catan board game
+**Catan Night** is a game: a faithful, original-art take on the base Catan board game
 (3–4 players, 19-hex island, first to 10 VP by default). You can play:
 
 - **Online** with friends via a room code (Node WebSocket server is the authoritative referee),
@@ -178,7 +178,7 @@ tab, modal, hover), `fx`, `toast` and `settings`.
 
 | Path | Contents |
 |---|---|
-| `App.tsx` | Screen switch, global modals, ember canvas, audio unlock on first gesture |
+| `App.tsx` | Screen switch, global modals, audio unlock on first gesture |
 | `components/screens/` | `TitleScreen` (Play, plus Continue / Rejoin when a save or online seat exists, How to play, Settings), `NewGameScreen` (profile, host/join lobby, seats), `GameScreen`, dev-only `ArtBoard` (`#artboard`) |
 | `components/board/` | SVG board: `Board.tsx` (stacked layers + hit/target layer), `Scenery.tsx` (sea, shore, harbors, ambient motion), `BoardDefs.tsx` (gradients/filters), `ZoomPan`, `HexTooltip`, `geometry.ts` |
 | `components/hud/` | Title block (round, time of day, race), toolbar (combined `TopBar` on narrow screens), dice and dice-roll animation, toasts |
@@ -220,7 +220,8 @@ colorblind glyphs, hand privacy, bot speed, UI scale, turn timer, rookie tips, t
 - **Flavour words go in headings only.** Buttons, status words and errors keep plain wording. When a
   heading changes, keep the old accessible name (`Modal label`).
 - **Loading order.** `hall.css` loads before Tailwind, so utilities can adjust kit classes. The
-  2D UI does not use `.panel`, `.btn`, `.chip` or `.tile`; those remain for the 3D walk's HUD.
+  old `.panel`, `.btn`, `.chip` and `.tile` classes are gone; the 3D walk's HUD has its own
+  `world/worldHUD.css` and `world/weaponHUD.css`.
 
 **3D walk HUD and the Tailwind tokens:**
 
@@ -229,10 +230,9 @@ colorblind glyphs, hand privacy, bot speed, UI scale, turn timer, rookie tips, t
 - **Current palette, cool black:** abyss `#090a0b`, surface-1 `#111314`, surface-2 `#1a1d1e`,
   raised `#212426`, iron (borders) `#3a4043`, muted text `#9ea4a7`. Accents: gold `#f2ac52`,
   ember/coral `#ff805c`, blood (danger) `#b0364a`, bone (text) `#f3e6d6`.
-  `--antique` (`#d6b270`) is the muted gold for engraved details such as panel-title lozenges.
-- Shared component classes in `styles/index.css`: `.panel`, `.btn`, `.btn-primary`, `.btn-danger`,
-  `.chip`, `.tile`, `.meter`, plus animation utility classes.
-- Fonts: Cinzel (display), Cinzel Decorative (logo), Crimson Pro (body).
+- `styles/index.css` holds the base layer and the animation classes (`anim-*`, `smoke-puff`,
+  `tip-pop`, `duel-call`, `walk-ripple`, `run-rush`).
+- Fonts: Cinzel (display), Crimson Pro (body).
 - Board art direction (DECISIONS #29): a sunlit medieval wilderness painted as miniatures. One light
   everywhere: warm sun from the upper left, cool blue-green shade lower right (`art/color.ts` `lit`/`shade`).
   No heavy ink outlines; only faint edge lines where a silhouette needs them. Small repeated scenery

@@ -12,29 +12,15 @@
   --blood: 176 54 74; /* #b0364a */
   --bone: 243 230 214; /* #f3e6d6 */
   --muted: 172 177 178; /* #acb1b2 — comfortably AA on surface-2 */
-  --antique: 214 178 112; /* #d6b270 muted antique gold for engraved details */
   --frost: 143 179 224; /* #8fb3e0 */
   --venom: 140 197 106; /* #8cc56a */
-  --glass: 22 24 26;
-  --radius: 16px;
 
   --p-crimson: 196 48 43;
   --p-frost: 63 127 212;
   --p-bone: 232 226 208;
   --p-violet: 232 132 44;
 
-  /* terrain */
-  --t-witchwood: #1f3a2c;
-  --t-ashen: #7a3b24;
-  --t-moors: #5c6b3f;
-  --t-fields: #a58a3a;
-  --t-peaks: #4a4d63;
-  --t-waste: #8d8068;
-  --t-sea: #0c1f26;
-
   --ui-scale: 1;
-  --radius-chip: 999px;
-  --chamfer: 10px;
 }
 
 /* Phase 3 scaffold: alternate palette driven purely by tokens. */
@@ -47,5 +33,4 @@
   --tarnish: 96 128 150;
   --gold: 168 206 226;
   --ember: 120 190 230;
-  --t-sea: #0a1a26;
 }

@@ -1,5 +1,4 @@
 import { expect } from 'vitest';
-import { getTopology } from '../board/topology';
 import { RESOURCES, TERRAIN_RESOURCE, type Resource, type ResourceCounts, toCounts } from '../lexicon-keys';
 import { Rng } from '../rng';
 import { applyAction, applyOrThrow } from '../rules/reducer';
@@ -115,11 +114,6 @@ export function hexWith(s: GameState, pred: (h: GameState['board']['hexes'][numb
 
 export function resourceOf(s: GameState, hex: number): Resource {
   return TERRAIN_RESOURCE[s.board.hexes[hex].terrain]!;
-}
-
-/** A vertex of `hex` touching only that hex among hexes with the same token. */
-export function vertexOf(hex: number, k = 0): string {
-  return getTopology().hexVertices[hex][k];
 }
 
 export function totalResources(s: GameState): number {

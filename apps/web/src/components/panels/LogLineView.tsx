@@ -44,14 +44,6 @@ export const LogLineView = memo(function LogLineView({
   );
 });
 
-/** Readable player name colors on dark backgrounds (AA). */
-export const NAME_COLOR = {
-  crimson: '#e2615c',
-  frost: '#7aa8ea',
-  bone: '#e8e2d0',
-  violet: '#f0a060',
-} as const;
-
 /** Player name colors in ink on parchment (AA); White is written in plain ink. */
 export const INK_NAME = {
   crimson: '#8a1a16',

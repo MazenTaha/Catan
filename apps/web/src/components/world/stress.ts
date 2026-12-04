@@ -40,6 +40,3 @@ export function parseStress(spec: string | null): Stress {
   }
   return s;
 }
-
-export const describeStress = (s: Stress) =>
-  `density ${s.density}, distance ${s.distance}, sheep ${s.sheep}, scale ${s.scale}, pieces ${s.pieces ? 'all' : 'game'}`;

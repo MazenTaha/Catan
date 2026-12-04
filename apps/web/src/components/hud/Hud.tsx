@@ -1,10 +1,10 @@
 import { daylight, hourOf, stageName } from '../world/daytime';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { RESOURCES, activeActor, victoryPoints, type GameState } from '@hexfall/engine';
+import { activeActor, victoryPoints, type GameState } from '@hexfall/engine';
 import { Icon } from '../../art/icons/Icon';
-import { OMEN_NAME, PIECE_NAME } from '../../lexicon';
-import { displaySeat, prefersReducedMotion, useStore } from '../../state/store';
+import { OMEN_NAME } from '../../lexicon';
+import { prefersReducedMotion, useStore } from '../../state/store';
 import { DieFace } from './Dice';
 import { IconButton } from '../ui/primitives';
 import { Crest } from '../../ui/hall/Surfaces';
@@ -295,58 +295,3 @@ export function FloatingToast() {
     </div>
   );
 }
-
-/** Expected odds against this game's rolls, as an ink bar chart. */
-export function ProbabilityPanel({ state }: { state: GameState }) {
-  const rolls = state.stats.rolls;
-  const total = rolls.reduce((a, b) => a + b, 0);
-  const maxExpected = 6 / 36;
-  const maxSeen = Math.max(1, ...rolls);
-  return (
-    <div className="hc-parchment mx-auto w-full max-w-xl px-4 py-3" aria-label="Roll odds and history">
-      <div className="hc-label mb-2 text-[16px]">Odds vs. this game's rolls ({total})</div>
-      <div className="flex h-28 items-end gap-1.5">
-        {Array.from({ length: 11 }, (_, i) => i + 2).map((n) => {
-          const p = 6 - Math.abs(7 - n);
-          const expected = p / 36 / maxExpected;
-          const seen = total ? rolls[n] / maxSeen : 0;
-          return (
-            <div key={n} className="flex flex-1 flex-col items-center gap-1">
-              <div className="relative flex h-20 w-full items-end justify-center">
-                <div className="absolute bottom-0 w-full" style={{ height: `${expected * 100}%`, borderTop: '1.5px dashed var(--map-ink)' }} title={`${Math.round((p / 36) * 100)}% expected`} />
-                <div className="relative w-2/3" style={{ height: `${seen * 100}%`, background: n === 7 ? 'var(--rubric)' : 'var(--map-ink)' }} title={`${rolls[n]} rolled`} />
-              </div>
-              <span className={`hc-num text-[14px] ${n === 6 || n === 8 ? 'hc-rubric' : ''}`}>{n}</span>
-            </div>
-          );
-        })}
-      </div>
-      <p className="hc-gloss mt-1">Dashes: expected odds · Bars: rolled so far</p>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ misc
-
-export function PieceSupply({ state, seat }: { state: GameState; seat: number }) {
-  const p = state.players[seat];
-  return (
-    <div className="flex gap-3 text-[15px] italic">
-      <span>
-        {p.supply.causeways} {PIECE_NAME.causeway}s
-      </span>
-      <span>
-        {p.supply.outposts} {PIECE_NAME.outpost}s
-      </span>
-      <span>
-        {p.supply.citadels} {PIECE_NAME.citadel}s
-      </span>
-    </div>
-  );
-}
-
-export function useDisplaySeat(state: GameState | undefined): number {
-  return state ? displaySeat(state) : 0;
-}
-
-export { RESOURCES };

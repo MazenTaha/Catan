@@ -69,16 +69,10 @@ importers:
       '@fontsource/cinzel':
         specifier: ^5.1.0
         version: 5.3.0
-      '@fontsource/cinzel-decorative':
-        specifier: ^5.1.0
-        version: 5.3.0
       '@fontsource/crimson-pro':
         specifier: ^5.1.0
         version: 5.3.0
       '@fontsource/im-fell-dw-pica':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/im-fell-dw-pica-sc':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/im-fell-english-sc':
@@ -593,17 +587,11 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@fontsource/cinzel-decorative@5.3.0':
-    resolution: {integrity: sha512-9T6Fsv6l+5CUjvKWcTlMtkAYR/C8p2ll0bgT5krOU+DTLJRmaZYpXzcRoxPvENA6+uApa+Yyn0Ft/hdq083iVA==}
-
   '@fontsource/cinzel@5.3.0':
     resolution: {integrity: sha512-KEOYTsrRppW0uRIPWBDPrQgunCS6f8u4nzZxYRBfo9SCknKojLYjK7B0ZoVmJhyVLefz271ZQRF9EOpHZlfhRw==}
 
   '@fontsource/crimson-pro@5.3.0':
     resolution: {integrity: sha512-PXQH0NGma2wwskZAySBH+s/ezAYBwyDH0I4oRURBu9u81nNUCm5DcNCJaUS9H0UR1y8qlslLfVRU6mnDBpffrA==}
-
-  '@fontsource/im-fell-dw-pica-sc@5.3.0':
-    resolution: {integrity: sha512-m8jCQRnoHCZR+bFA/o9VBhLlaFgVj/WEKU3m0lBscTQbzBq3SnNyD64k/lqTogmlbn2Dgux9dNBp5vvg7I4nTw==}
 
   '@fontsource/im-fell-dw-pica@5.3.0':
     resolution: {integrity: sha512-bbBU4sYDeOCv1R2Sb7E+e+gBVJNEl5FNoRdlOTtHKySr1Rst9EFwhZjQI1ZizaTMfYh1i9V5NWuy/+75nX9DdA==}
@@ -2327,13 +2315,9 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@fontsource/cinzel-decorative@5.3.0': {}
-
   '@fontsource/cinzel@5.3.0': {}
 
   '@fontsource/crimson-pro@5.3.0': {}
-
-  '@fontsource/im-fell-dw-pica-sc@5.3.0': {}
 
   '@fontsource/im-fell-dw-pica@5.3.0': {}
 

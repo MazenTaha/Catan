@@ -28,7 +28,6 @@ export default {
       },
       fontFamily: {
         display: ['Cinzel', 'serif'],
-        logo: ['"Cinzel Decorative"', 'Cinzel', 'serif'],
         body: ['"Crimson Pro"', 'Georgia', 'serif'],
       },
       fontSize: {

@@ -246,9 +246,6 @@ export function ListsPanel({ state }: { state: GameState }) {
   );
 }
 
-/** Kept for the narrow layout's drawer and older imports. */
-export const BonusPanel = ListsPanel;
-
 /** The Herald: the latest events, each a red ¶ with arms and resource art. */
 export function RecentLog({ state, seat }: { state: GameState; seat: number }) {
   const log = useStore((s) => s.session?.log);

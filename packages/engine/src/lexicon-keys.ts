@@ -60,7 +60,6 @@ export const SIGILS = ['skull', 'moon', 'eye', 'thorn'] as const;
 export type Sigil = (typeof SIGILS)[number];
 
 export const BANK_START = 19;
-export const TOTAL_RESOURCES = BANK_START * RESOURCES.length; // 95
 
 export const SUPPLY = { causeways: 15, outposts: 5, citadels: 4 } as const;
 

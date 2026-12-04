@@ -14,7 +14,6 @@ import {
 import { longestCausewayLength } from '../rules/longest-road';
 import {
   bankRates,
-  canAfford,
   expectedYield,
   handTotal,
   isDistanceLegal,
@@ -71,11 +70,6 @@ export function vertexValue(s: GameState, v: VertexId, player: number, sc = scar
     }
   }
   return score;
-}
-
-/** Free, distance-legal vertices (ignores connection). */
-export function openVertices(s: GameState): VertexId[] {
-  return t().vertices.filter((v) => isDistanceLegal(s, v));
 }
 
 /** How promising a causeway edge is: best open vertex within reach beyond it. */
@@ -221,8 +215,4 @@ export function longestGain(s: GameState, e: EdgeId, player: number): number {
   const before = longestCausewayLength(s, player);
   const after = longestCausewayLength({ ...s, causeways: { ...s.causeways, [e]: player } }, player);
   return after - before;
-}
-
-export function affordable(s: GameState, player: number, k: CostKey): boolean {
-  return canAfford(s.players[player].hand, k);
 }

@@ -1525,40 +1525,6 @@ export function makeCity(kit: Kit, roofColor: string): THREE.Object3D {
   });
 }
 
-/**
- * A road along one edge (`len` metres, vertex to vertex): natural cobbles on a gravel bed with
- * timber edging rails and short posts painted in the owner's colour, so ownership reads from
- * far away without turning the whole road into a slab of colour.
- */
-export function makeRoad(kit: Kit, len: number, color: string): THREE.Object3D {
-  return kit.template(`road${color}${len.toFixed(2)}`, () => {
-    const g = new THREE.Group();
-    const rnd = mulberry(31);
-    g.add(mesh(kit.rbox(len, 0.12, 1.9, 0.05), kit.mat('#8f8370', STONE), 0, 0.03, 0));
-    const tones = ['#b9ae99', '#a69a84', '#c8bea9', '#9b9079'].map((c) => kit.mat(c, { roughness: 0.82 }));
-    const cobble = kit.rbox(0.44, 0.1, 0.4, 0.07);
-    for (let x = -len / 2 + 0.3; x < len / 2 - 0.2; x += 0.47)
-      for (const [k, z] of [
-        [0, -0.48],
-        [1, 0],
-        [0, 0.48],
-      ]) {
-        const c = mesh(cobble, tones[Math.floor(rnd() * tones.length)], x + k * 0.22, 0.1, z + (rnd() - 0.5) * 0.06, false);
-        c.rotation.y = (rnd() - 0.5) * 0.3;
-        g.add(c);
-      }
-    const paint = kit.mat(color, WOOD);
-    const dark = kit.mat(shade(color, -0.12), WOOD);
-    for (const z of [-0.9, 0.9]) g.add(mesh(kit.rbox(len - 1.2, 0.14, 0.14, 0.04), paint, 0, 0.16, z));
-    for (let x = -len / 2 + 0.6; x <= len / 2 - 0.5; x += (len - 1.2) / 3)
-      for (const z of [-0.9, 0.9]) {
-        g.add(mesh(kit.rbox(0.18, 0.52, 0.18, 0.04), dark, x, 0.26, z));
-        g.add(mesh(kit.rbox(0.22, 0.08, 0.22, 0.03), kit.mat('#e7d7b0', WOOD), x, 0.54, z, false));
-      }
-    return g;
-  });
-}
-
 /** Rise of a bridge's deck at its middle (m); the deck arcs from 0 at either end. */
 export const BRIDGE_RISE = 0.85;
 /** Clear width of a bridge's deck between its railings (m). */
@@ -1860,35 +1826,6 @@ export function makeDock(kit: Kit, len: number): THREE.Object3D {
   });
 }
 
-export function makeCloud(kit: Kit, rnd: () => number): THREE.Group {
-  const g = new THREE.Group();
-  const geo = kit.geo('cloud', () => new THREE.IcosahedronGeometry(1, 2));
-  // Self-lit so the green bounce light from the ground doesn't tint them.
-  const m = kit.mat('#ffffff', {
-    roughness: 1,
-    emissive: '#c9d6e4',
-    emissiveIntensity: 0.55,
-    smooth: true,
-  });
-  const n = 5 + Math.floor(rnd() * 4);
-  for (let i = 0; i < n; i++) {
-    const mid = 1 - Math.abs(i - (n - 1) / 2) / n;
-    const c = mesh(
-      geo,
-      m,
-      (i - n / 2) * 2.4 + rnd(),
-      mid * 1.4 + rnd() * 0.6,
-      (rnd() - 0.5) * 3,
-      false,
-    );
-    c.scale.setScalar(1.8 + mid * 2 + rnd());
-    g.add(c);
-  }
-  g.scale.set(1.4, 0.75, 1);
-  bake(g, kit);
-  return g;
-}
-
 /** A round wooden plaque showing a number token and its pips. */
 /** A small seeded generator for texture detail, so every build paints the same grain. */
 function grainRnd(seed: number): () => number {
@@ -2171,31 +2108,4 @@ export function makeLogPile(kit: Kit): THREE.Object3D {
     }
     return g;
   });
-}
-
-/** A soft radial glow for the sun. */
-export function makeSunSprite(): THREE.Sprite {
-  const size = 128;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const ctx = c.getContext('2d')!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(255,246,214,1)');
-  g.addColorStop(0.12, 'rgba(255,214,140,1)');
-  g.addColorStop(0.3, 'rgba(255,150,80,0.45)');
-  g.addColorStop(1, 'rgba(255,120,60,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: tex,
-      fog: false,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      transparent: true,
-    }),
-  );
-  return s;
 }
